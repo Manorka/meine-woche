@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Day · My Week</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="symbol-180.png">
+<link rel="icon" href="symbol-180.png">
+<style>
+  /* Die Grundregeln stehen auch in index.html. So ist jede Seite für sich vollständig, auch offline. */
+  :root {
+    color-scheme: light dark;
+    --grund: #f2f2f7; --karte: #fff; --text: #000; --leise: #6c6c70; --linie: #dcdce1; --akzent: #5856d6; --rand: min(1rem, 20px);
+    --herz: #ec4647; --schlaf: #257de0; --bewegung: #00b894; --migraene: #7f5fd3;
+    --stufe-1: #45bda3; --stufe-2: #008f74; --stufe-3: #00594a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --grund: #000; --karte: #1c1c1e; --text: #fff; --leise: #a1a1a8; --linie: #3a3a3c; --akzent: #7d7aff;
+      --herz: #eb6263; --schlaf: #338ced; --bewegung: #00a888;
+      --stufe-1: #00705d; --stufe-2: #00a888; --stufe-3: #74dcc6; --migraene: #8468dc;
+    }
+  }
+  /* Während einer Migräneattacke dunkel und gedämpft, wie die übrige App. */
+  :root.gedimmt {
+    color-scheme: dark;
+    --grund: #000; --karte: #131315; --text: #c9c9ce; --leise: #8e8e94; --linie: #2a2a2d; --akzent: #8f8dd8;
+    --herz: #b34d4e; --schlaf: #2f6fb8; --bewegung: #0a7f68; --stufe-1: #0d5145; --stufe-2: #0a7f68; --stufe-3: #55a596; --migraene: #6750ae;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { font: 17px/1.35 system-ui, sans-serif; background: var(--grund); color: var(--text); -webkit-text-size-adjust: 100%; }
+  @supports (-webkit-touch-callout: none) { html { font: -apple-system-body; } }
+  main { max-width: calc(42rem + 2 * var(--rand)); margin: 0 auto; container-type: inline-size; overflow-wrap: break-word;
+         padding: var(--rand) var(--rand) calc(var(--rand) + env(safe-area-inset-bottom)); }
+  @media (display-mode: standalone) { main { padding-top: 44px; } }
+
+  a { color: var(--akzent); text-decoration: none; }
+  h1 { font-size: min(1.3rem, 9cqi); line-height: 1.25; }
+  h2 { font-size: 1.25rem; }
+  h3 { margin: 1.25rem 0 .4rem; font-size: 1rem; }
+  .karte { margin-top: 1rem; padding: var(--rand); border-radius: 1.2rem; background: var(--karte); }
+  .leise { color: var(--leise); }
+  .klein { font-size: .85rem; }
+
+  .tagwahl { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; }
+  .tagwahl button { flex: none; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: var(--karte);
+                    color: var(--akzent); font: inherit; font-size: 1.5rem; line-height: 1; touch-action: manipulation; }
+  .tagwahl button:disabled { opacity: .3; }
+  .tagwahl label { position: relative; flex: 1; text-align: center; }
+  .tagwahl input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+  /* Eigene Zeile für den abgelesenen Wert, damit beim Fahren über die Kurve nichts springt. */
+  .kopf output { display: block; min-height: 1.35em; margin-bottom: .3rem; font-size: min(.9rem, 4.1cqi); font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; overflow: visible; }
+  .fahrbar { touch-action: pan-y; cursor: crosshair; outline-offset: 4px; }
+  svg text { fill: var(--leise); font: .72rem system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .gitter { stroke: var(--linie); stroke-width: 1; }
+  .zeiger { stroke: var(--leise); stroke-width: 1; }
+
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 1rem .9rem; margin-top: 1.1rem; }
+  .kachel b { display: block; font: 700 1.45rem/1.2 ui-rounded, system-ui, sans-serif; }
+  .kachel small { font: 600 .85rem system-ui, sans-serif; }
+  .kachel svg { width: 5rem; height: 1.3rem; margin-top: .25rem; }
+  .balken { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .35rem .75rem; font-variant-numeric: tabular-nums; }
+  .balken i { height: .6rem; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .legende { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin-top: .4rem; }
+  .legende i { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border-radius: 3px; vertical-align: -1px; }
+
+  details { margin-top: 1rem; }
+  summary { color: var(--akzent); cursor: pointer; }
+  table { width: 100%; margin-top: .5rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: .3rem 0; text-align: right; font-weight: 400; border-top: 1px solid var(--linie); }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { border: 0; color: var(--leise); }
+</style>
+<script>
+  // Noch vor dem ersten Bild: Läuft eine Attacke, startet die Seite gleich dunkel.
+  try {
+    const [neueste] = JSON.parse(localStorage.getItem("meine-woche-migraene")) ?? [];
+    if (neueste && !neueste.ende) document.documentElement.className = "gedimmt";
+  } catch {}
+</script>
+</head>
+<body>
+<main>
+  <a href="./#werte">‹ Readings</a>
+  <div class="tagwahl">
+    <button id="davor" type="button" aria-label="Previous day with readings">‹</button>
+    <label><h1 id="titel">One moment …</h1><input id="datum" type="date" aria-label="Choose a date"></label>
+    <button id="danach" type="button" aria-label="Next day with readings">›</button>
+  </div>
+  <p id="tagebuch" class="leise klein" style="text-align:center"></p>
+  <div id="inhalt"></div>
+</main>
+
+<script>
+"use strict";
+
+// --- Zahlen und Zeiten ------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+const zahlText = (wert, stellen = 0) => wert.toLocaleString("en-GB", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+const zwei = zahl => String(zahl).padStart(2, "0");
+const sicher = text => String(text).replace(/[&<>"]/g, z => `&#${z.charCodeAt(0)};`);
+
+/** Sekunden seit Mitternacht als Uhrzeit. Negative Zeiten liegen am Vorabend. */
+function uhr(sek, mitSekunden = false) {
+  const s = ((Math.round(sek) % 86400) + 86400) % 86400;
+  return `${zwei(Math.floor(s / 3600))}:${zwei(Math.floor(s / 60) % 60)}${mitSekunden ? ":" + zwei(s % 60) : ""}`;
+}
+const dauer = minuten => minuten < 60 ? `${Math.round(minuten)} min` : `${Math.floor(Math.round(minuten) / 60)} h ${Math.round(minuten) % 60} min`;
+const langesDatum = tag => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(tag));
+
+/** Stelle des Messwerts, der dem Zeitpunkt am nächsten liegt. */
+function naechster(reihe, sek) {
+  let a = 0, b = reihe.length - 1;
+  while (a < b) { const m = (a + b) >> 1; if (reihe[m][0] < sek) a = m + 1; else b = m; }
+  return a > 0 && sek - reihe[a - 1][0] < reihe[a][0] - sek ? a - 1 : a;
+}
+
+// --- Diagramme --------------------------------------------------------------
+
+const UNTEN = 20, OBEN = 8;
+
+/** Senkrechte Achse mit runden Gitterwerten. Säulen beginnen bei 0, Kurven knapp unter dem kleinsten Wert. */
+function skala(werte, hoehe, abNull = false) {
+  let min = Infinity, max = -Infinity;
+  for (const wert of werte) { if (wert < min) min = wert; if (wert > max) max = wert; }
+  if (abNull) min = 0;
+  if (max <= min) max = min + 1;
+  const luft = (max - min) * .06, unten = abNull ? 0 : min - luft, oben = max + luft;
+  const schritt = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500].find(s => (oben - unten) / s <= 4) ?? 5000;
+  const linien = [];
+  for (let w = Math.ceil(unten / schritt) * schritt; w <= oben; w += schritt) linien.push(w);
+  return { linien, px: wert => OBEN + (oben - wert) / (oben - unten) * (hoehe - OBEN - UNTEN) };
+}
+
+// Was im Tagebuch der App steht, gehört in dieselben Bilder. Es wird hier nur gelesen. Geräte, die nur mitlesen, holen es in start().
+const ablage = (ort, sonst) => { try { return JSON.parse(localStorage.getItem(ort)) ?? sonst; } catch { return sonst; } };
+let eintraege = { attacken: ablage("meine-woche-migraene", []), perioden: ablage("meine-woche-perioden", []), einstellungen: ablage("meine-woche-einstellungen", {}) };
+let migraenezeiten = [];  // [von, bis] in Sekunden seit Mitternacht des gezeigten Tages
+
+function tagebuch(tag) {
+  const mitternacht = new Date(`${tag}T00:00`), jetzt = new Date(), { attacken, perioden, einstellungen } = eintraege;
+  const heute = attacken.map((e, i) => ({ ...e, von: (new Date(e.beginn) - mitternacht) / 1000, bis: ((e.ende ? new Date(e.ende) : i ? new Date(e.beginn) : jetzt) - mitternacht) / 1000 }))
+    .filter(e => e.von < 86400 && e.bis > 0);
+  migraenezeiten = heute.map(e => [e.von, e.bis]);
+  const periode = !einstellungen.zyklusAus && perioden.filter(p => p.beginn <= tag).sort((a, b) => a.beginn < b.beginn ? 1 : -1)[0];
+  const nr = periode && Math.round((new Date(`${tag}T12:00`) - new Date(`${periode.beginn}T12:00`)) / 86400000) + 1;
+  const blutet = periode && (periode.ende ? tag <= periode.ende : nr <= 5);
+  $("tagebuch").textContent = [nr && nr <= 60 && (blutet ? `Day ${nr} of the period` : `Cycle day ${nr}`),
+    ...heute.map(e => `${e.art === "Kopfschmerz" ? "Headache" : "Migraine"} ${e.von < 0 && e.bis >= 86400 ? "all day" : e.von < 0 ? `until ${uhr(e.bis)}` : e.bis >= 86400 ? `from ${uhr(e.von)}` : `${uhr(e.von)} to ${uhr(e.bis)}`}${e.staerke ? `, severity ${e.staerke}` : ""}`)].filter(Boolean).join(" · ");
+}
+
+/** Rahmen für alle Zeitdiagramme: Gitter, Uhrzeiten und ein Zeiger, der dem Finger folgt. */
+function rahmen(ziel, { von, bis, hoehe, y, zeiten, beschriftung, inhalt, beiZeiger, schritt, rechts }) {
+  const breite = ziel.clientWidth;
+  const innen = breite - (rechts ?? 10 + 7 * Math.max(...y.linien.map(w => zahlText(w).length)));
+  const x = sek => (sek - von) / (bis - von) * innen;
+  ziel.innerHTML = `<svg viewBox="0 0 ${breite} ${hoehe}" height="${hoehe}" class="${beiZeiger ? "fahrbar" : ""}"
+      role="img" aria-label="${sicher(beschriftung)}" ${beiZeiger ? 'tabindex="0"' : ""}>
+    ${(y?.linien ?? []).map(w => `<line class="gitter" x1="0" x2="${innen}" y1="${y.px(w)}" y2="${y.px(w)}"/>
+      <text x="${breite}" y="${y.px(w) + 4}" text-anchor="end">${zahlText(w)}</text>`).join("")}
+    ${migraenezeiten.map(([a, b]) => [a, b].map(sek => bis === 1440 ? sek / 60 : sek)).filter(([a, b]) => a < bis && b > von).map(([a, b]) =>
+      `<rect x="${x(Math.max(von, a))}" y="0" width="${Math.max(2, x(Math.min(bis, b)) - x(Math.max(von, a)))}" height="${hoehe - UNTEN}" rx="4" fill="var(--migraene)" opacity=".2"/>`).join("")}
+    ${zeiten.map(([sek, text]) => `<text x="${x(sek)}" y="${hoehe - 4}" text-anchor="${sek <= von ? "start" : sek >= bis ? "end" : "middle"}">${text}</text>`).join("")}
+    ${inhalt(x)}
+    <g class="stelle" visibility="hidden"><line class="zeiger" y1="0" y2="${hoehe - UNTEN}"/></g></svg>`;
+  const svg = ziel.firstElementChild, stelle = svg.querySelector(".stelle");
+  const zeigen = sek => { stelle.setAttribute("visibility", "visible"); stelle.setAttribute("transform", `translate(${x(sek)})`); };
+  if (beiZeiger) {
+    let zuletzt = (von + bis) / 2;
+    const fahren = sek => { zuletzt = Math.min(bis, Math.max(von, sek)); beiZeiger(zuletzt); };
+    const finger = e => fahren(von + (e.clientX - svg.getBoundingClientRect().left) / innen * (bis - von));
+    svg.addEventListener("pointerdown", finger);
+    svg.addEventListener("pointermove", finger);
+    svg.addEventListener("keydown", e => {
+      const richtung = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (richtung) { e.preventDefault(); fahren(zuletzt + richtung * schritt); }
+    });
+  }
+  return { zeigen, x };
+}
+
+/** Je Bildpunkt der kleinste und der größte Wert: So geht bei 37.000 Messungen kein Ausschlag verloren. */
+function linie(reihe, x, y, luecke) {
+  let pfad = "", spalte = null, davor = -Infinity;
+  const abschliessen = () => { if (spalte) pfad += `${spalte.neu ? "M" : "L"}${spalte.x} ${y(spalte.min)}${spalte.max > spalte.min ? `L${spalte.x} ${y(spalte.max)}` : ""}`; };
+  for (const [sek, wert] of reihe) {
+    const px = Math.round(x(sek) * 2) / 2, neu = sek - davor > luecke;
+    if (spalte && spalte.x === px && !neu) { spalte.min = Math.min(spalte.min, wert); spalte.max = Math.max(spalte.max, wert); }
+    else { abschliessen(); spalte = { x: px, min: wert, max: wert, neu }; }
+    davor = sek;
+  }
+  abschliessen();
+  return pfad;
+}
+
+/** Kurve über die Zeit. Der Zeiger springt immer auf eine echte Messung. */
+function kurve(ziel, { reihe, von, bis, hoehe = 150, farbe, zeiten, beschriftung, beiWert, luecke = 300, punkte = false, schritt = 300, rechts }) {
+  const y = skala(reihe.map(p => p[1]), hoehe);
+  const bild = rahmen(ziel, {
+    von, bis, hoehe, y, zeiten, beschriftung, schritt, rechts, beiZeiger: beiWert,
+    inhalt: x => `<path d="${linie(reihe, x, y.px, luecke)}" fill="none" stroke="${farbe}" stroke-width="${punkte ? 1 : 2}" stroke-linejoin="round" stroke-linecap="round" opacity="${punkte ? .45 : 1}"/>`
+      + (punkte ? reihe.map(([sek, wert]) => `<circle cx="${x(sek)}" cy="${y.px(wert)}" r="1.8" fill="${farbe}"/>`).join("") : ""),
+  });
+  const stelle = ziel.querySelector(".stelle");
+  stelle.insertAdjacentHTML("beforeend", `<circle r="5" fill="${farbe}" stroke="var(--karte)" stroke-width="2"/>`);
+  return sek => {
+    const [zeit, wert] = reihe[naechster(reihe, sek)];
+    bild.zeigen(zeit);
+    stelle.querySelector("circle").setAttribute("cy", y.px(wert));
+    return [zeit, wert];
+  };
+}
+
+const TAGESZEITEN = [[0, "0"], [21600, "6"], [43200, "12"], [64800, "18"], [86400, "24 h"]];
+function zeitenVon(von, bis, abstand) {
+  const zeiten = [];
+  for (let sek = Math.ceil(von / abstand) * abstand; sek <= bis; sek += abstand) if (sek - von > (bis - von) * .04 && bis - sek > (bis - von) * .04) zeiten.push([sek, uhr(sek)]);
+  return zeiten;
+}
+
+/** Kleiner Verlauf der letzten 30 Tage, der gewählte Tag als Punkt. */
+function verlaufslinie(tag, messwert, farbe) {
+  const ende = Date.parse(tag), werte = [];
+  for (let i = 29; i >= 0; i--) {
+    const wert = verlauf[new Date(ende - i * 86400000).toISOString().slice(0, 10)]?.[messwert];
+    if (typeof wert === "number") werte.push([29 - i, wert]);
+  }
+  if (werte.length < 3) return "";
+  const min = Math.min(...werte.map(w => w[1])), max = Math.max(...werte.map(w => w[1]));
+  const x = t => 3 + t / 29 * 74, y = w => 17 - (max > min ? (w - min) / (max - min) : .5) * 13;
+  const heute = werte.at(-1)[0] === 29 ? werte.at(-1) : null;
+  return `<svg viewBox="0 0 80 20" aria-hidden="true"><path d="${linie(werte, x, y, 3)}" fill="none" stroke="var(--leise)" stroke-width="1.5" stroke-linejoin="round" opacity=".6"/>
+    ${heute ? `<circle cx="${x(heute[0])}" cy="${y(heute[1])}" r="3" fill="${farbe}"/>` : ""}</svg>`;
+}
+
+// --- Bausteine --------------------------------------------------------------
+
+let verlauf = {};  // { Datum: Tageswerte } aller Tage mit Band
+
+function kacheln(tag, farbe, liste) {
+  const gibtEs = messwert => Object.values(verlauf).some(w => w[messwert] !== null && w[messwert] !== undefined);
+  return `<div class="kacheln">${liste.filter(([, messwert]) => gibtEs(messwert)).map(([name, messwert, text, einheit, dazu]) => {
+    const wert = verlauf[tag]?.[messwert];
+    const fehlt = wert === null || wert === undefined;
+    return `<div class="kachel"><span class="leise klein">${name}</span>
+      ${fehlt ? '<b class="leise">No value</b>' : `<b>${text(wert)}${einheit ? ` <small>${einheit}</small>` : ""}</b>`}
+      ${dazu && !fehlt ? `<div class="leise klein">${dazu}</div>` : ""}${verlaufslinie(tag, messwert, farbe)}</div>`;
+  }).join("")}</div>`;
+}
+
+function balken(zeilen, farbe) {
+  const max = Math.max(...zeilen.map(z => z[1] || 0), 1);
+  return `<div class="balken">${zeilen.map(([name, minuten]) => `<span>${name}</span>
+    <i style="width:${(minuten || 0) / max * 100}%;background:${farbe}"></i><span>${dauer(minuten || 0)}</span>`).join("")}</div>`;
+}
+
+const tabelle = (kopf, zeilen) => `<table class="klein"><thead><tr>${kopf.map(k => `<th>${k}</th>`).join("")}</tr></thead>
+  <tbody>${zeilen.map(z => `<tr>${z.map(w => `<td>${w}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+const karte = (id, titel, innen) => `<section class="karte" id="${id}"><div class="kopf"><h2>${titel}</h2><output class="leise"></output></div>${innen}</section>`;
+const ausgabe = (id, text) => { document.querySelector(`#${id} output`).textContent = text; };
+
+// --- Herz -------------------------------------------------------------------
+
+const ZONEN = { LIGHT: "Light", MODERATE: "Moderate", VIGOROUS: "Vigorous", PEAK: "Peak" };
+const VO2 = { POOR: "poor", FAIR: "fair", AVERAGE: "average", GOOD: "good", VERY_GOOD: "very good", EXCELLENT: "excellent" };
+
+function herz(d) {
+  const w = d.werte, puls = d.puls.filter(p => p[0] >= 0);
+  if (!puls.length) return null;
+  const grenzen = Object.fromEntries(d.zonengrenzen.map(([zone, von, bis]) => [zone, zone === "LIGHT" ? `up to ${bis}` : bis >= 220 ? `from ${von}` : `${von}–${bis}`]));
+  const stunden = Array.from({ length: 24 }, (_, h) => puls.filter(p => p[0] >= h * 3600 && p[0] < h * 3600 + 3600).map(p => p[1]));
+  return {
+    html: karte("herz", "Heart rate", `<div class="tag"></div>
+      <h3 class="genau"></h3><div class="minuten"></div>
+      ${kacheln(d.datum, "var(--herz)", [
+        ["Resting heart rate", "ruhepuls", zahlText, "bpm"],
+        ["Daily average", "puls_mittel", zahlText, "bpm", `${w.puls_min} to ${w.puls_max}`],
+        ["Heart rate variability", "hrv", v => zahlText(v, 1), "ms", w.hrv_tief === null ? "" : `in deep sleep ${zahlText(w.hrv_tief, 1)} ms`],
+        ["Fitness (VO₂ max)", "vo2max", v => zahlText(v, 1), "", VO2[w.vo2max_stufe] ?? ""],
+      ])}
+      <h3>Time in heart rate zones</h3>
+      ${balken(Object.entries(ZONEN).map(([zone, name]) => [`${name} <span class="leise klein">${grenzen[zone] ?? ""}</span>`, w[`zone_${{ LIGHT: "leicht", MODERATE: "mittel", VIGOROUS: "intensiv", PEAK: "spitze" }[zone]}`]]), "var(--herz)")}
+      <details><summary>Heart rate per hour as a table</summary>${tabelle(["Hour", "lowest", "average", "highest"], stunden.flatMap((werte, h) =>
+        werte.length ? [[`${zwei(h)}:00`, Math.min(...werte), zahlText(werte.reduce((a, b) => a + b) / werte.length), Math.max(...werte)]] : []))}</details>`),
+    zeichnen(karte) {
+      const nahe = karte.querySelector(".minuten"), ueberschrift = karte.querySelector(".genau");
+      const text = ([sek, wert]) => ausgabe("herz", `${uhr(sek, true)} · ${wert} bpm`);
+      const zeigen = kurve(karte.querySelector(".tag"), {
+        reihe: puls, von: 0, bis: 86400, farbe: "var(--herz)", zeiten: TAGESZEITEN,
+        beschriftung: `Heart rate over the day, ${w.puls_min} to ${w.puls_max} beats per minute`, beiWert: sek => fahren(sek),
+      });
+      function fahren(sek) {
+        const treffer = zeigen(sek);
+        text(treffer);
+        const von = Math.max(0, Math.min(86400 - 600, treffer[0] - 300)), bis = von + 600;
+        const ausschnitt = puls.filter(p => p[0] >= von && p[0] <= bis);
+        ueberschrift.innerHTML = `Every reading from ${uhr(von)} to ${uhr(bis)} <span class="leise klein">${ausschnitt.length} readings</span>`;
+        const genau = kurve(nahe, {
+          reihe: ausschnitt, von, bis, hoehe: 110, farbe: "var(--herz)", punkte: true, luecke: 30, schritt: 2,
+          zeiten: zeitenVon(von, bis, 120), beschriftung: "Individual heart rate readings", beiWert: s => text(genau(s)),
+        });
+        genau(treffer[0]);
+      }
+      fahren(puls.reduce((hoch, p) => p[1] > hoch[1] ? p : hoch)[0]);
+      ausgabe("herz", `${w.puls_min} to ${w.puls_max} bpm`);
+    },
+  };
+}
+
+// --- Schlaf -----------------------------------------------------------------
+
+const NACHTRAND = 54;  // gleicher Rand für alle Kurven der Nacht, damit die Uhrzeiten genau untereinander stehen
+const PHASEN = [["wach", "Awake"], ["unruhig", "Restless"], ["rem", "REM"], ["leicht", "Light"], ["schlaf", "Asleep"], ["tief", "Deep"]];
+
+function schlaf(d) {
+  const nacht = d.schlaf.find(s => s.haupt) ?? d.schlaf[0], w = d.werte;
+  if (!nacht) return null;
+  const bahnen = PHASEN.filter(([art]) => nacht.phasen.some(p => p[2] === art));
+  const name = Object.fromEntries(PHASEN);
+  const imFenster = reihe => reihe.filter(p => p[0] >= nacht.von && p[0] <= nacht.bis);
+  const kurven = [["Heart rate", imFenster(d.puls), "bpm", 0], ["Blood oxygen", imFenster(d.sauerstoff), "%", 1], ["Heart rate variability", imFenster(d.hrv), "ms", 1]].filter(k => k[1].length > 1);
+  const abweichung = w.temperatur !== null && w.temperatur_basis !== null ? w.temperatur - w.temperatur_basis : null;
+  const nickerchen = d.schlaf.filter(s => s !== nacht);
+  return {
+    html: karte("schlaf", "Sleep", `<div class="phasen"></div>
+      ${kurven.map(([titel, , einheit]) => `<h3>${titel} <span class="leise klein">${einheit}</span></h3><div class="nacht"></div>`).join("")}
+      ${kacheln(d.datum, "var(--schlaf)", [
+        ["Asleep", "schlaf_min", dauer, "", `${uhr(nacht.von)} to ${uhr(nacht.bis)}`],
+        ["Blood oxygen", "sauerstoff", v => zahlText(v, 1), "%", `${zahlText(w.sauerstoff_von ?? 0, 1)} to ${zahlText(w.sauerstoff_bis ?? 0, 1)}%`],
+        ["Breathing rate", "atmung", v => zahlText(v, 1), "/min", w.atmung_tief === null ? "" : `deep ${zahlText(w.atmung_tief, 1)} · REM ${w.atmung_rem === null ? "–" : zahlText(w.atmung_rem, 1)}`],
+        ["Skin temperature", "temperatur", v => zahlText(v, 2), "°C", abweichung === null ? "" : `${abweichung < 0 ? "−" : "+"}${zahlText(Math.abs(abweichung), 2)} °C vs. usual`],
+        ["Heart rate asleep", "puls_schlaf", zahlText, "bpm", "without REM sleep"],
+      ])}
+      <h3>Sleep stages</h3>
+      ${balken(bahnen.toReversed().map(([art, text]) => [text, nacht.summen[art]]), "var(--schlaf)")}
+      <p class="leise klein" style="margin-top:.75rem">Fell asleep after ${dauer(nacht.einschlafen ?? 0)}, briefly awake ${nacht.kurz_wach.length} ${nacht.kurz_wach.length === 1 ? "time" : "times"}.${
+        nickerchen.map(s => ` Nap from ${uhr(s.von)} to ${uhr(s.bis)}, asleep for ${dauer(s.geschlafen ?? 0)}.`).join("")}</p>
+      <details><summary>Stages as a table</summary>${tabelle(["Start", "Stage", "Duration"], nacht.phasen.map(([von, bis, art]) => [uhr(von), name[art] ?? art, dauer((bis - von) / 60)]))}</details>`),
+    zeichnen(karte) {
+      const zeiten = zeitenVon(nacht.von, nacht.bis, 7200), hoch = 24, hoehe = bahnen.length * hoch + UNTEN + 4;
+      const y = art => bahnen.findIndex(b => b[0] === art) * hoch + 7;
+      const zeigerListe = [];
+      const fahren = sek => {
+        const phase = nacht.phasen.find(p => sek >= p[0] && sek < p[1]);
+        const teile = zeigerListe.map(z => z(sek)).map(([, wert], i) => `${zahlText(wert, kurven[i][3])} ${kurven[i][2]}`);
+        phasenbild.zeigen(sek);
+        ausgabe("schlaf", [uhr(sek), phase && name[phase[2]], ...teile].filter(Boolean).join(" · "));
+      };
+      const phasenbild = rahmen(karte.querySelector(".phasen"), {
+        von: nacht.von, bis: nacht.bis, hoehe, zeiten, schritt: 300, beiZeiger: fahren, rechts: NACHTRAND,
+        beschriftung: `Sleep stages from ${uhr(nacht.von)} to ${uhr(nacht.bis)}`,
+        inhalt: x => bahnen.map(([art, text]) => `<line class="gitter" x1="0" x2="${x(nacht.bis)}" y1="${y(art) + 5}" y2="${y(art) + 5}"/>
+            <text x="${x(nacht.bis) + 6}" y="${y(art) + 9}">${text}</text>`).join("")
+          + nacht.phasen.map(([von, bis, art], i, alle) => `${i ? `<line class="zeiger" x1="${x(von)}" x2="${x(von)}" y1="${y(alle[i - 1][2]) + 5}" y2="${y(art) + 5}" opacity=".5"/>` : ""}
+            <rect x="${x(von)}" y="${y(art)}" width="${Math.max(1.5, x(bis) - x(von))}" height="10" rx="3" fill="var(--schlaf)"/>`).join(""),
+      });
+      karte.querySelectorAll(".nacht").forEach((ziel, i) => zeigerListe.push(kurve(ziel, {
+        reihe: kurven[i][1], von: nacht.von, bis: nacht.bis, hoehe: 92, farbe: "var(--schlaf)", zeiten, luecke: 900, rechts: NACHTRAND,
+        beschriftung: `${kurven[i][0]} during the night`, beiWert: fahren,
+      })));
+      ausgabe("schlaf", nacht.geschlafen === null ? "" : `asleep for ${dauer(nacht.geschlafen)}`);
+    },
+  };
+}
+
+// --- Bewegung ---------------------------------------------------------------
+
+function bewegung(d) {
+  const w = d.werte;
+  if (!d.getragen.length) return null;
+  const halbe = Array(48).fill(0);
+  for (const [minute, anzahl] of d.schritte) if (minute >= 0 && minute < 1440) halbe[Math.floor(minute / 30)] += anzahl;
+  const getragen = d.getragen.reduce((summe, [von, bis]) => summe + bis - von, 0);
+  const aktiv = (w.aktiv_mittel ?? 0) + (w.aktiv_intensiv ?? 0);
+  const STUFEN = { LIGHTLY_ACTIVE: ["light", "var(--stufe-1)"], MODERATELY_ACTIVE: ["moderate", "var(--stufe-2)"], VERY_ACTIVE: ["vigorous", "var(--stufe-3)"], SEDENTARY: ["resting", "var(--linie)"] };
+  return {
+    html: karte("bewegung", "Steps", `<div class="stunden"></div>
+      <h3>How active you were</h3><div class="streifen"></div>
+      <div class="legende klein leise">${["SEDENTARY", "LIGHTLY_ACTIVE", "MODERATELY_ACTIVE", "VERY_ACTIVE"].map(s => `<span><i style="background:${STUFEN[s][1]}"></i>${STUFEN[s][0]}</span>`).join("")}<span>gap: not worn</span></div>
+      ${kacheln(d.datum, "var(--bewegung)", [
+        ["Steps", "schritte", zahlText, ""],
+        ["Distance", "strecke_m", v => zahlText(v / 1000, 2), "km"],
+        ["Calories", "kalorien", zahlText, "kcal", w.kalorien_aktiv === null ? "" : `active: ${zahlText(w.kalorien_aktiv)}`],
+        ["Lightly active", "aktiv_leicht", dauer, "", `moderate and vigorous ${dauer(aktiv)}`],
+        ["Zone minutes", "zonenminuten", zahlText, ""],
+        ["Sitting time", "sitzen_min", dauer, ""],
+        ["Floors", "etagen", zahlText, ""],
+        ["Swim strokes", "schwimmzuege", zahlText, ""],
+      ])}
+      <p class="leise klein" style="margin-top:.9rem">Band worn: ${dauer(getragen)}</p>
+      <details><summary>Steps per hour as a table</summary>${tabelle(["Hour", "Steps"], Array.from({ length: 24 }, (_, h) => [`${zwei(h)}:00`, zahlText(halbe[2 * h] + halbe[2 * h + 1])]))}</details>`),
+    zeichnen(karte) {
+      const hoehe = 140, y = skala(halbe, hoehe, true), ziel = karte.querySelector(".stunden");
+      const bild = rahmen(ziel, {
+        von: 0, bis: 86400, hoehe, y, zeiten: TAGESZEITEN, schritt: 1800, beschriftung: `Steps per half hour, ${zahlText(w.schritte ?? 0)} in total`,
+        inhalt: x => halbe.map((anzahl, i) => {
+          const h = y.px(0) - y.px(anzahl), b = x(1800) - 2, r = Math.min(3, h, b / 2);
+          return anzahl ? `<path data-i="${i}" fill="var(--bewegung)" d="M${x(i * 1800) + 1} ${y.px(0)}v${r - h}q0 ${-r} ${r} ${-r}h${b - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/>` : "";
+        }).join(""),
+        beiZeiger(sek) {
+          const i = Math.min(47, Math.floor(sek / 1800));
+          ziel.querySelectorAll("[data-i]").forEach(p => p.setAttribute("opacity", p.dataset.i == i ? 1 : .45));
+          bild.zeigen(i * 1800 + 900);
+          ausgabe("bewegung", `${uhr(i * 1800)} to ${uhr(i * 1800 + 1800)} · ${zahlText(halbe[i])} steps`);
+        },
+      });
+      rahmen(karte.querySelector(".streifen"), {
+        von: 0, bis: 1440, hoehe: 40, zeiten: TAGESZEITEN.map(([sek, text]) => [sek / 60, text]), beschriftung: "Activity over the day", rechts: 10 + 7 * Math.max(...y.linien.map(w => zahlText(w).length)),
+        inhalt: x => d.stufen.filter(s => s[1] > 0).map(([von, bis, stufe]) => `<rect x="${x(Math.max(0, von))}" y="0" width="${Math.max(.6, x(bis) - x(Math.max(0, von)))}" height="16" fill="${STUFEN[stufe]?.[1] ?? "var(--linie)"}"/>`).join(""),
+      });
+      ausgabe("bewegung", w.schritte === null ? "" : `${zahlText(w.schritte)} that day`);
+    },
+  };
+}
+
+// --- Training und Rohwerte --------------------------------------------------
+
+const SPORT = { RUNNING: "Running", WALKING: "Walking", BIKING: "Cycling", CYCLING: "Cycling", SWIMMING_POOL: "Swimming", SWIMMING: "Swimming", HIKING: "Hiking",
+  PADEL: "Padel", TENNIS: "Tennis", STRENGTH_TRAINING: "Strength training", WEIGHTLIFTING: "Strength training", YOGA: "Yoga", WORKOUT: "Workout", SPORT: "Sport" };
+
+function training(d) {
+  if (!d.training.length) return null;
+  return { html: `<section class="karte"><h2>Exercise</h2>${d.training.map(t => {
+    const tempo = t.tempo_sek_km && t.strecke_m ? `${Math.floor(t.tempo_sek_km / 60)}:${zwei(Math.round(t.tempo_sek_km) % 60)} min/km` : null;
+    const werte = [dauer(t.aktiv_sek / 60), t.strecke_m && `${zahlText(t.strecke_m / 1000, 2)} km`, tempo, t.puls && `${t.puls} bpm`, t.kalorien && `${zahlText(t.kalorien)} kcal`, t.schritte && `${zahlText(t.schritte)} steps`];
+    return `<h3>${sicher(SPORT[t.art] ?? t.name)} <span class="leise klein">${uhr(t.von)} to ${uhr(t.bis)}</span></h3><p>${werte.filter(Boolean).join(" · ")}</p>`;
+  }).join("")}</section>` };
+}
+
+const MESSARTEN = { "heart-rate": "Heart rate", steps: "Steps per minute", distance: "Distance per minute", "activity-level": "Activity level per minute", "time-in-heart-rate-zone": "Heart rate zone per minute",
+  "total-calories": "Calories per minute", "active-energy-burned": "Active calories per minute", "active-minutes": "Active minutes", "active-zone-minutes": "Zone minutes", "calories-in-heart-rate-zone": "Calories per heart rate zone",
+  "sedentary-period": "Sitting periods", "heart-rate-variability": "Heart rate variability", "oxygen-saturation": "Blood oxygen", sleep: "Sleep", exercise: "Exercise", "swim-lengths-data": "Swim lengths",
+  "basal-energy-burned": "Basal energy", speed: "Speed", "step-cadence": "Step cadence", "stride-length": "Stride length", "running-vertical-oscillation": "Vertical oscillation while running" };
+
+function rohwerte(d) {
+  const zeilen = Object.entries(d.anzahl).filter(([art]) => MESSARTEN[art]).sort((a, b) => b[1] - a[1]);
+  const summe = Object.values(d.anzahl).reduce((a, b) => a + b, 0);
+  return { html: `<section class="karte"><h2>All readings</h2>
+    <p>The band delivered <b>${zahlText(summe)}</b> readings on this day.</p>
+    <p style="margin-top:.6rem"><a href="#${d.datum}" id="csv">Save all readings as a table (CSV)</a></p>
+    <details><summary>Count per type</summary>${tabelle(["Type", "Readings"], zeilen.map(([art, n]) => [MESSARTEN[art], zahlText(n)]))}</details></section>` };
+}
+
+// --- Holen ------------------------------------------------------------------
+
+// Dieselbe Funktion steht in index.html. Dort wird auch das Passwort eingegeben.
+const ZUHAUSE = "meine-woche-zuhause";  // { adresse, passwort }, bleibt auf dem Gerät
+const zuhause = () => JSON.parse(localStorage.getItem(ZUHAUSE));
+
+/** Echte Werte gibt nur der Server zu Hause heraus, und nur mit Passwort. Ohne diese Angaben gilt die Datei neben der App. */
+function holeDatei(name, mehr) {
+  const server = zuhause();
+  if (!server) return fetch(name, { ...mehr, credentials: "omit" });
+  const anmeldung = btoa(String.fromCharCode(...new TextEncoder().encode(`meine-woche:${server.passwort}`)));
+  return fetch(new URL(name, server.adresse), { ...mehr, credentials: "omit", headers: { Authorization: `Basic ${anmeldung}` } });
+}
+
+/** Die Tabelle gibt es nur zu Hause. Auf dem iPhone öffnet sich das Teilen-Menü, sonst wird sie heruntergeladen. */
+async function tabelleSpeichern() {
+  let datei;
+  try {
+    const antwort = await holeDatei(`tage/${aktuell.datum}.csv`);
+    if (!antwort.ok) throw new Error(antwort.status);
+    datei = new File([await antwort.blob()], `My-Week-${aktuell.datum}.csv`, { type: "text/csv" });
+  } catch {
+    $("csv").textContent = "Not reachable right now. Try again at home.";
+    return;
+  }
+  if (navigator.canShare?.({ files: [datei] })) return navigator.share({ files: [datei] }).catch(() => {});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(datei);
+  link.download = datei.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+// --- Ablauf -----------------------------------------------------------------
+
+let aktuell = null;
+
+function zeichnen() {
+  const teile = [herz, schlaf, bewegung, training, rohwerte].map(teil => teil(aktuell)).filter(Boolean);
+  $("inhalt").innerHTML = teile.map(t => t.html).join("");
+  teile.forEach((t, i) => t.zeichnen?.($("inhalt").children[i]));
+}
+
+async function zeigeTag(tag) {
+  const tage = Object.keys(verlauf);
+  $("titel").textContent = langesDatum(tag);
+  document.title = `${langesDatum(tag)} · My Week`;
+  $("datum").value = tag;
+  tagebuch(tag);
+  $("davor").disabled = !tage.some(t => t < tag);
+  $("danach").disabled = !tage.some(t => t > tag);
+  $("davor").onclick = () => { location.hash = tage.findLast(t => t < tag); };
+  $("danach").onclick = () => { location.hash = tage.find(t => t > tag); };
+  if (!verlauf[tag]) {
+    $("inhalt").innerHTML = '<section class="karte"><h2>No readings</h2><p>The band recorded nothing on this day. The arrows take you to the next day with readings.</p></section>';
+    return;
+  }
+  $("inhalt").style.opacity = .4;
+  try {
+    const antwort = await holeDatei(`tage/${tag}.json`);
+    if (!antwort.ok) throw new Error(antwort.status);
+    aktuell = await antwort.json();
+    if (location.hash.slice(1) === tag) zeichnen();
+  } catch {
+    $("inhalt").innerHTML = '<section class="karte"><h2>Not available right now</h2><p>This day is not on your device yet. Open it once at home, after that it also works offline.</p></section>';
+  }
+  $("inhalt").style.opacity = "";
+}
+
+async function start() {
+  try {
+    const antwort = await holeDatei("verlauf.json");
+    if (antwort.status === 401) {
+      $("titel").textContent = "Password needed";
+      $("inhalt").innerHTML = '<section class="karte"><p>Enter it once under <a href="./#werte">Readings</a>.</p></section>';
+      return;
+    }
+    verlauf = await antwort.json();
+    if (ablage("meine-woche-kopie", {}).ansicht) {
+      const kopie = await holeDatei("tagebuch.json", { cache: "no-store" });
+      if (kopie.ok) eintraege = await kopie.json();
+    }
+  } catch {
+    $("titel").textContent = "Not available right now";
+    return;
+  }
+  const tag = location.hash.slice(1);
+  if (/^\d{4}-\d\d-\d\d$/.test(tag)) zeigeTag(tag); else location.replace(`#${Object.keys(verlauf).at(-1)}`);
+}
+
+let breite = innerWidth;
+addEventListener("resize", () => { if (innerWidth !== breite) { breite = innerWidth; if (aktuell) zeichnen(); } });
+addEventListener("hashchange", () => zeigeTag(location.hash.slice(1)));
+$("inhalt").addEventListener("click", e => { if (e.target.id === "csv") { e.preventDefault(); tabelleSpeichern(); } });
+$("datum").addEventListener("change", e => { if (e.target.value) location.hash = e.target.value; });
+$("datum").addEventListener("click", e => e.target.showPicker?.());
+start();
+</script>
+</body>
+</html>

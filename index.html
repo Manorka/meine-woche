@@ -1,0 +1,2386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- Aus quelle/ zusammengesetzt von bauen.py. Änderungen gehören dorthin, nicht hierher. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>My Week</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="symbol-180.png">
+<link rel="icon" href="symbol-180.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --grund: #f2f2f7; --karte: #fff; --text: #000; --leise: #66666b; --linie: #dcdce1; --feld: #ececf1;
+  --akzent: #5856d6; --auf-akzent: #fff; --link: #5856d6; --warnung: #b3261e; --leiste: rgb(249 249 251 / .88);
+  --leicht: #b3a1ec; --maessig: #7f5fd3; --stark: #46279a; --auf-leicht: #000; --auf-stark: #fff; --migraene: #7f5fd3;
+  --periode: #d6336c; --periode-flaeche: #fbd9e5; --periode-text: #b01e55;
+  --eisprung: #0b7f8a; --eisprung-flaeche: #d3ecee;
+  --herz: #ec4647; --schlaf: #257de0; --bewegung: #008f74; --wetter: #a86400;
+  --stufe-mittel: #dcd5f3; --stufe-stark: #c3b5ec;
+  --lila: #ebe6fb; --blau: #dfedfb; --gelb: #fdeecb; --gruen: #dbf2e2; --rosa: #fce2eb;
+  --rand: min(1rem, 20px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grund: #000; --karte: #1c1c1e; --text: #fff; --leise: #a1a1a8; --linie: #3a3a3c; --feld: #2c2c2e;
+    --akzent: #5e5ce6; --link: #9d9bff; --warnung: #ff8a80; --leiste: rgb(28 28 30 / .88);
+    --leicht: #53409b; --maessig: #7b5fd0; --stark: #c3b4f5; --auf-leicht: #fff; --auf-stark: #000; --migraene: #a893ee;
+    --periode: #e0527f; --periode-flaeche: #4d1b2e; --periode-text: #ff9db8;
+    --eisprung: #35a9b5; --eisprung-flaeche: #12393d;
+    --herz: #eb6263; --schlaf: #338ced; --bewegung: #00a888; --wetter: #c98a1e;
+    --stufe-mittel: #37305a; --stufe-stark: #4a3f80;
+    --lila: #453d6b; --blau: #2c4a66; --gelb: #5e4b22; --gruen: #2b523c; --rosa: #663448;
+  }
+}
+/* Während einer Attacke ist die App dunkel und gedämpft, egal was im iPhone eingestellt ist. */
+:root.gedimmt {
+  color-scheme: dark;
+  --grund: #000; --karte: #131315; --text: #c9c9ce; --leise: #8e8e94; --linie: #2a2a2d; --feld: #232326;
+  --akzent: #4b49ab; --auf-akzent: #e6e6ea; --link: #8f8dd8; --warnung: #d98a82; --leiste: rgb(19 19 21 / .88);
+  --leicht: #41327a; --maessig: #6750ae; --stark: #a597d2; --auf-leicht: #e6e6ea; --auf-stark: #000; --migraene: #a597d2;
+  --periode: #a83f61; --periode-flaeche: #371522; --periode-text: #d48aa0;
+  --eisprung: #2b858f; --eisprung-flaeche: #0f2c2f;
+  --herz: #b34d4e; --schlaf: #2f6fb8; --bewegung: #0a7f68; --wetter: #96671a;
+  --stufe-mittel: #29243f; --stufe-stark: #352e59;
+  --lila: #2c2745; --blau: #1d3041; --gelb: #3b2f16; --gruen: #1c3427; --rosa: #41212e;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { font: 17px/1.35 system-ui, sans-serif; background: var(--grund); color: var(--text); -webkit-text-size-adjust: 100%; }
+/* Nur iPhone und iPad: Die Schrift folgt der Textgröße aus den Einstellungen. */
+@supports (-webkit-touch-callout: none) { html { font: -apple-system-body; } }
+
+body { min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
+main { flex: 1; width: 100%; max-width: calc(34rem + 2 * var(--rand)); margin-inline: auto; padding: var(--rand); container-type: inline-size; overflow-wrap: break-word; }
+/* Als App legt iOS 26 oben einen Weichzeichner über den Rand. Der soll nur leere Fläche treffen. */
+@media (display-mode: standalone) { main { padding-top: 44px; } }
+
+h1 { font-size: min(2rem, 13cqi); line-height: 1.2; }
+h1.klein { font-size: min(1.6rem, 13cqi); }
+h2 { font-size: 1rem; margin-bottom: .6rem; }
+h3 { margin: 1.3rem 0 .5rem; font-size: 1rem; }
+h3:first-child { margin-top: 0; }
+a { color: var(--link); text-decoration: none; }
+p + p { margin-top: .5rem; }
+/* Sehr große Schrift: Lange Wörter dürfen umbrechen, statt aus der Karte zu ragen. Trennstriche gibt es nur dann. */
+h1, h2, h3, dt, dd, summary, tbody th, .funde li, .enden > span, .neu button, .zeile > span, .feld > span, .schalter > span, .kopf > div { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 15rem) { main > * { -webkit-hyphens: auto; hyphens: auto; } }
+.leise { color: var(--leise); }
+.klein { font-size: .85rem; }
+.warnung { color: var(--warnung); }
+.hinweis { margin: .75rem 1rem 0; font-size: .85rem; color: var(--leise); }
+.oben { margin-top: .75rem; }
+.karte { display: block; margin-top: 1rem; padding: var(--rand); border-radius: 1.2rem; background: var(--karte); color: inherit; }
+.kopf { display: flex; align-items: flex-end; justify-content: space-between; gap: .75rem; }
+.rund { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--karte); color: var(--link); }
+.demo { display: inline-block; margin-top: .6rem; padding: .15rem .75rem; border-radius: 1rem; background: #ffd60a; color: #000; font-weight: 600; font-size: .9rem; }
+.gedimmt .demo { background: #5c4e00; color: #e6e6ea; }
+
+/* --- Tasten --- */
+button, .taste, textarea, input, select { font: inherit; color: inherit; }
+button, .taste { border: 0; background: none; touch-action: manipulation; cursor: pointer; }
+button:active, .taste:active { opacity: .7; }
+button:disabled { opacity: .3; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chips + h2, .staerke + h2, .chips + .chips { margin-top: 1.3rem; }
+.chips + .chips { margin-top: .5rem; }
+.chips :is(button, .taste) { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; padding: .35rem .95rem; border-radius: 22px; background: var(--feld);
+  color: inherit; text-align: left; overflow-wrap: anywhere; }
+.chips button:has(.emoji) { padding-inline: .75rem; }
+.chips .taste { position: relative; overflow: hidden; }
+.chips .taste input { position: absolute; inset: 0; opacity: 0; }
+.chips .plus { justify-content: center; min-width: 44px; background: none; box-shadow: inset 0 0 0 1.5px var(--linie); color: var(--leise); }
+.chips .haupt { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.chips .rosa { background: var(--periode-flaeche); color: var(--periode-text); font-weight: 600; }
+[aria-pressed=true] { background: var(--akzent) !important; color: var(--auf-akzent) !important; font-weight: 600; }
+.emoji { margin-right: .3em; }
+.staerke { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; }
+/* Dieselben drei Stufen wie im Kalender: 1 bis 3 leicht, 4 bis 6 mittel, ab 7 stark */
+.staerke button { min-height: 50px; padding: 0; border-radius: .8rem; background: var(--feld); font: 600 min(1.2rem, 8cqi) ui-rounded, system-ui, sans-serif; }
+.staerke button:not([aria-pressed=true]):nth-child(n+4) { background: var(--stufe-mittel); }
+.staerke button:not([aria-pressed=true]):nth-child(n+7) { background: var(--stufe-stark); }
+.enden { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: .4rem; }
+.haupttaste { display: block; width: 100%; min-height: 3rem; border-radius: 1rem; background: var(--akzent); color: var(--auf-akzent); font-size: min(1.1rem, 30px); font-weight: 600; }
+.haupttaste[aria-busy=true]::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .5em; border: .13em solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: drehen .8s linear infinite; }
+@keyframes drehen { to { transform: rotate(1turn); } }
+.loeschen { display: block; min-height: 44px; margin: 1.25rem auto 0; color: var(--warnung); }
+.zurueck { display: inline-flex; align-items: center; min-height: 44px; margin-top: -.5rem; }
+
+/* Bilder: ein Emoji oder eine Zeichnung im farbigen Kreis */
+.bild { flex: none; position: relative; display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--ton, var(--lila)); font-size: 1.75rem; line-height: 1; }
+.bild svg { width: 2.45rem; height: 2.45rem; overflow: visible; }
+.bild.buchstabe { color: var(--link); font: 700 1.4rem ui-rounded, system-ui, sans-serif; }
+.bild.fertig { background: var(--gruen); color: var(--text); font-size: 1rem; }
+.blau { --ton: var(--blau); } .gelb { --ton: var(--gelb); } .gruen { --ton: var(--gruen); } .kacheln.rosa { --ton: var(--rosa); }
+/* Die gedämpfte App während einer Attacke soll auch keine leuchtenden Bilder zeigen. */
+.gedimmt :is(.bild, .emoji, .enden) { filter: saturate(.75) brightness(.8); }
+
+/* Kacheln zum Antippen: Bild oben, Wort darunter. Vier nebeneinander, bei großer Schrift so viele, wie passen. */
+.kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem .35rem; margin-top: .2rem; }
+.kacheln > * { display: flex; flex-direction: column; align-items: center; gap: .35rem; min-width: 0; padding: 0; font-size: .76rem; line-height: 1.2; text-align: center; }
+.kacheln > * > span:last-child { max-width: calc(100% + .35rem); margin-inline: -.175rem; overflow-wrap: anywhere; }
+.kacheln > .plus:nth-child(4n+1) { grid-column: 1 / -1; flex-direction: row; min-height: 44px; margin: -.3rem 0 -.4rem; padding-left: calc((100% - 1.05rem) / 8 - 1.1rem); }  /* allein in der Zeile: flach daneben */
+.kacheln > .plus:nth-child(4n+1) .bild { width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+.kacheln.blutung { grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr)); gap: .8rem .3rem; }
+@container (max-width: 18.5rem) { .kacheln, .kacheln.blutung { grid-template-columns: repeat(auto-fill, minmax(min(4.6rem, 100%), 1fr)); } }
+@container (max-width: 10rem) {  /* riesige Schrift: eine Zeile je Wort, das Bild daneben */
+  .kacheln, .kacheln.blutung { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .kacheln > * { flex-direction: row; gap: .6rem; font-size: 1rem; text-align: left; }
+  .kacheln .bild { width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+  .kacheln .bild svg { width: 1.7rem; height: 1.7rem; }
+}
+.kacheln [aria-pressed=true] { background: none !important; color: var(--link) !important; }
+/* Ring und Haken als eigene Formen. Ein Schatten als Ring sieht in Safari ausgefranst aus. */
+.kacheln [aria-pressed=true] .bild::before { content: ""; position: absolute; inset: -.29rem; border: .16rem solid var(--akzent); border-radius: 50%; }
+.kacheln [aria-pressed=true] .bild::after { content: "✓"; position: absolute; right: -.5rem; bottom: -.32rem; display: grid; place-items: center; width: 1.32rem; height: 1.32rem; border: .13rem solid var(--karte); border-radius: 50%;
+  background: var(--akzent); color: var(--auf-akzent); font: 800 .7rem/1 system-ui, sans-serif; }
+.kacheln .plus { color: var(--leise); }
+.kacheln .plus .bild { background: none; box-shadow: inset 0 0 0 1.5px var(--linie); font-weight: 300; }
+.blutung { --akzent: var(--periode); --link: var(--periode-text); }
+
+/* Bild und Text nebeneinander, in Listen und Tabellen */
+.mitbild { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.mitbild > :last-child { min-width: 0; }
+.mitbild .bild, .haeufig .bild { width: 2.2rem; height: 2.2rem; font-size: 1.2rem; }
+.mitbild .bild svg, .haeufig .bild svg { width: 1.7rem; height: 1.7rem; }
+.haeufig { display: grid; gap: .7rem; padding: 0; list-style: none; }
+.haeufig li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .15rem .7rem; }
+.haeufig .bild { grid-row: span 2; }
+.haeufig i { grid-column: 2 / -1; height: .4rem; border-radius: .2rem; background: var(--feld); overflow: hidden; }
+.haeufig i b { display: block; height: 100%; border-radius: .2rem; background: var(--maessig); }
+
+/* Umschalter für Unterbereiche */
+.reiter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-top: .7rem; padding: 2px; border-radius: .8rem; background: var(--linie); }
+.reiter button { min-height: 42px; padding: 0 .2rem; border-radius: .7rem; font-size: min(1rem, 4.3cqi); }
+.reiter [aria-pressed=true] { background: var(--karte) !important; color: inherit !important; }
+
+/* --- Eingaben --- */
+input:not([type=file]), textarea { max-width: 100%; min-height: 44px; border: 0; border-radius: .7rem; padding: .3rem .75rem; background: var(--feld); }
+/* Ohne eigene Form ignoriert das iPhone die Höhe und lässt leere Zeitfelder unbeschriftet. */
+input:is([type=datetime-local], [type=date], [type=time]) { -webkit-appearance: none; appearance: none; display: inline-flex; align-items: center; justify-content: center; }
+input:is([type=datetime-local], [type=date]):invalid::before { content: "Tap"; color: var(--link); }
+textarea { display: block; width: 100%; padding: .6rem .75rem; resize: vertical; }
+::placeholder { color: var(--leise); opacity: 1; }
+.feld { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; }
+.feld + .feld { margin-top: .6rem; }
+.feld input[type=datetime-local] { min-width: min(11.5rem, 100%); }
+.feld input[type=date] { min-width: min(9rem, 100%); }
+.feld input[type=time] { min-width: min(6rem, 100%); }
+.feld input[type=number] { width: 5rem; text-align: center; }
+.feld input.breit { width: 100%; }
+.feld ~ p:not(:empty) { margin-top: .6rem; }
+.einnahme { padding-bottom: .9rem; margin-bottom: .9rem; border-bottom: 1px solid var(--linie); }
+.einnahme > * + * { margin-top: .5rem; }
+.weg { flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; color: var(--leise); font-size: min(1.4rem, 34px); line-height: 1; }
+.neu { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.neu input { flex: 1 1 11rem; min-width: 0; }
+.neu button { max-width: 100%; min-height: 44px; padding: .35rem .95rem; border-radius: 22px; background: var(--feld); }
+.schalter { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; }
+.schalter + .schalter { margin-top: .5rem; }
+.schalter input { flex: none; -webkit-appearance: none; appearance: none; width: 51px; height: 31px; min-height: 0; padding: 2px; border-radius: 16px; background: var(--linie); cursor: pointer; }
+.schalter input::after { content: ""; display: block; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .15s; }
+.schalter input:checked { background: #34c759; }
+.gedimmt .schalter input:checked { background: #24743a; }
+.schalter input:checked::after { transform: translateX(20px); }
+details > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 600; cursor: pointer; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: "›"; color: var(--leise); font-weight: 400; font-size: 1.3rem; transition: transform .15s; }
+details[open] > summary::after { transform: rotate(90deg); }
+.karte > details:first-child > summary { margin-top: -.5rem; }
+.karte > details:last-child:not([open]) > summary { margin-bottom: -.5rem; }
+
+/* --- Zahlen und Listen --- */
+dl { display: flex; flex-wrap: wrap; gap: .7rem 1.75rem; }
+dl > div { min-width: 0; max-width: 100%; }
+dt { color: var(--leise); }
+dd { font: 700 min(1.7rem, 13cqi)/1.15 ui-rounded, system-ui, sans-serif; }
+.raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .9rem .5rem; }
+.raster dt { font-size: .9rem; }
+dd small { font: 600 .9rem system-ui, sans-serif; }
+.angaben { gap: .6rem; }
+.angaben > div { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: .1rem .8rem; width: 100%; }
+.angaben dd { font: inherit; }
+.zeile { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--linie); color: inherit; }
+.zeile:last-child { padding-bottom: 0; }
+.zeile .wert { flex: 0 1 auto; max-width: 48%; text-align: right; }
+.zeile i { display: inline-block; width: .7rem; height: .7rem; margin-right: .45rem; border-radius: 50%; }
+.weiter { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.mehr { margin-top: .6rem; color: var(--link); text-align: left; }
+.mehr button { min-height: 44px; padding: 0; text-align: left; }
+.funde { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; padding: 0; list-style: none; }
+.funde .mitbild { align-items: flex-start; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .5rem 0; text-align: right; font-weight: 400; }
+td + td, th + th, th + td { padding-left: .6rem; }
+th:first-child { text-align: left; }
+thead th { padding-top: 0; font-size: .85rem; color: var(--leise); vertical-align: bottom; }
+tbody tr, tfoot tr { position: relative; border-top: 1px solid var(--linie); }
+tfoot :is(th, td) { padding-bottom: 0; font-weight: 600; }
+tr a { color: inherit; text-decoration: underline; text-decoration-color: var(--akzent); text-underline-offset: .2em; }
+tr a::after { content: ""; position: absolute; inset: 0; }  /* die ganze Zeile ist antippbar */
+td { white-space: nowrap; }
+.marke { display: block; font-size: .8rem; font-weight: 600; }
+.marke.migraene { color: var(--migraene); }
+.marke.periode { color: var(--periode-text); }
+/* Sehr große Schrift: Drei Spalten passen nicht mehr, also stehen die Werte untereinander. */
+@container (max-width: 18.5rem) {
+  .angaben > div { grid-template-columns: minmax(0, 1fr); }
+  thead { display: none; }
+  table:not(.kalender), table:not(.kalender) :is(tbody, tfoot, tr, th, td) { display: block; text-align: left; }
+  table:not(.kalender) tr { padding: .5rem 0; }
+  table:not(.kalender) :is(th, td) { padding: .1rem 0; white-space: normal; }
+  table:not(.kalender) th { font-weight: 600; }
+  table:not(.kalender) td[data-name]::before { content: attr(data-name) ": "; }
+}
+
+/* --- Heute --- */
+.ring { position: relative; width: min(100%, 17rem); aspect-ratio: 1; margin: 0 auto; }
+.ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ring div { position: absolute; inset: 17%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ring .nr { font: 700 min(3.4rem, 18cqi)/1.05 ui-rounded, system-ui, sans-serif; }
+.ring .was { font-size: min(1rem, 4.6cqi); }
+.ring .unten { margin-top: .3rem; font-size: min(.9rem, 4.2cqi); }
+.laeuft h2 { font-size: 1.25rem; margin-bottom: .2rem; }
+.tipp { box-shadow: inset 0 0 0 1.5px var(--akzent); }
+
+/* --- Kalender --- */
+.monat { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+.monat h2 { margin: 0; text-align: center; }
+.monat button { width: 44px; height: 44px; margin: -7px -8px; color: var(--link); font-size: min(1.5rem, 34px); line-height: 1; }
+.kalender { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 3px; text-align: center; }
+.kalender :is(th, td) { padding: 0; text-align: center; }
+.kalender tbody tr { border: 0; }
+.kalender th { padding-bottom: .2rem; font-size: min(.8rem, 4cqi); color: var(--leise); }
+.kalender td { font-size: min(1rem, 5.2cqi); }
+.kalender td > * { position: relative; display: flex; align-items: center; justify-content: center; height: 2.75em; color: inherit; text-decoration: none; }
+.kalender a::after { content: none; }
+.kalender b { display: flex; align-items: center; justify-content: center; width: 2.05em; height: 2.05em; border-radius: 50%; font-weight: 400; }
+/* Die Periode ist ein durchgehendes Band, die Migräne ein Kreis darin. So sieht man beides auf einmal. */
+.kalender .periode { background: var(--periode-flaeche); }
+.kalender .periode.erster { border-top-left-radius: 1.4em; border-bottom-left-radius: 1.4em; }
+.kalender .periode.letzter { border-top-right-radius: 1.4em; border-bottom-right-radius: 1.4em; }
+.kalender .erwartet { background: repeating-linear-gradient(135deg, var(--periode-flaeche) 0 4px, transparent 4px 8px); }
+.kalender .fruchtbar::before, .kalender .eisprung::before { content: ""; position: absolute; inset: auto 15% 0; height: 3px; border-radius: 2px; background: var(--eisprung-flaeche); }
+.kalender .eisprung::before { background: var(--eisprung); }
+.kalender .heute b { font-weight: 800; box-shadow: inset 0 0 0 2px var(--text); }
+.kalender .spaeter { color: var(--leise); }
+.kalender .notiert::after { content: ""; position: absolute; inset: .12em 16% auto auto; width: .34em; height: .34em; border-radius: 50%; background: var(--leise); }
+.kalender .pille b::after { content: ""; position: absolute; bottom: .52em; width: .3em; height: .3em; border-radius: 50%; background: currentColor; }
+b.leicht, i.leicht { background: var(--leicht); }
+b.maessig, i.maessig { background: var(--maessig); }
+b.stark, i.stark { background: var(--stark); }
+.kalender b.leicht { color: var(--auf-leicht); }
+.kalender b.maessig { color: #fff; }
+.kalender b.stark { color: var(--auf-stark); }
+b.offen, i.offen { box-shadow: inset 0 0 0 2px var(--maessig); }
+b.kopfschmerz, i.kopfschmerz { background: none; box-shadow: inset 0 0 0 2px var(--leise); }
+i.periode { background: var(--periode); }
+.legende { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin-top: .6rem; font-size: .85rem; color: var(--leise); }
+.legende i { display: inline-block; width: .75rem; height: .75rem; margin-right: .35rem; border-radius: 50%; vertical-align: -1px; }
+.legende i.band { width: 1.3rem; border-radius: .4rem; background: var(--periode-flaeche); }
+.legende i.erwartet { width: 1.3rem; border-radius: .4rem; background: repeating-linear-gradient(135deg, var(--periode-flaeche) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--periode-flaeche); }
+.legende i.eisprung { height: 3px; border-radius: 2px; background: var(--eisprung); vertical-align: 3px; }
+.legende i.punkt { width: .4rem; height: .4rem; background: currentColor; vertical-align: 1px; }
+
+/* --- Diagramme --- */
+svg text { fill: var(--leise); font: min(.75rem, 15px) system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.gitter { stroke: var(--linie); stroke-width: 1; }
+.fahrbar { touch-action: pan-y; cursor: crosshair; outline-offset: 4px; }
+.ablesen { display: block; min-height: 2.7em; margin-bottom: .3rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.diagramm { display: block; width: 100%; overflow: visible; }
+
+/* --- Unten --- */
+footer { position: sticky; bottom: 0; z-index: 2; background: var(--leiste); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); text-align: center; padding-bottom: env(safe-area-inset-bottom); }
+footer > * { width: 100%; max-width: 34rem; margin-inline: auto; padding-inline: var(--rand); }
+#status:not(:empty) { padding-top: 10px; font-size: min(.9rem, 24px); }
+#unten:not(:empty) { padding-block: 10px; }
+#leiste { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 6px; border-top: 1px solid var(--linie); }
+#leiste[hidden] { display: none; }
+#leiste a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding-top: 4px; color: var(--leise); font-size: min(.7rem, 13px); font-weight: 500; }
+#leiste [aria-current] { color: var(--link); font-weight: 600; }
+.zeichen { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+<script>
+  // Noch vor dem ersten Bild: Läuft eine Attacke, startet die App gleich dunkel.
+  try {
+    const [neueste] = JSON.parse(localStorage.getItem("meine-woche-migraene")) ?? [];
+    if (neueste && !neueste.ende) document.documentElement.className = "gedimmt";
+  } catch {}
+</script>
+</head>
+<body>
+<main id="ansicht"></main>
+<footer>
+  <p id="status" role="status"></p>
+  <div id="unten"></div>
+  <nav id="leiste" aria-label="Sections"><a href="#heute"><svg class="zeichen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Today</span></a><a href="#kalender"><svg class="zeichen" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>Calendar</span></a><a href="#auswertung"><svg class="zeichen" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg><span>Insights</span></a><a href="#werte"><svg class="zeichen" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5h4l2.5-6 4.5 11 2.5-5H21"/></svg><span>Readings</span></a></nav>
+</footer>
+<script>
+"use strict";
+// Reine Rechnungen ohne Bildschirm und Speicher. test_app.mjs prüft sie einzeln.
+
+// --- Kalendertage ------------------------------------------------------------
+
+const zwei = zahl => String(zahl).padStart(2, "0");
+const alsText = d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}T${zwei(d.getHours())}:${zwei(d.getMinutes())}`;
+const mittag = tag => new Date(`${tag}T12:00`);  // mittags verschiebt die Zeitumstellung nie einen Tag
+const tagPlus = (tag, n) => { const d = mittag(tag); d.setDate(d.getDate() + n); return alsText(d).slice(0, 10); };
+const tageBis = (von, bis) => Math.round((mittag(bis) - mittag(von)) / 86_400_000);
+const tageVon = (von, bis) => Array.from({ length: Math.max(0, tageBis(von, bis) + 1) }, (_, i) => tagPlus(von, i));
+const monatPlus = (monat, n) => { const [jahr, nr] = monat.split("-").map(Number); return alsText(new Date(jahr, nr - 1 + n, 1)).slice(0, 7); };
+const tageIm = monat => tageVon(`${monat}-01`, tagPlus(`${monatPlus(monat, 1)}-01`, -1));
+
+const summe = werte => werte.reduce((a, b) => a + b, 0);
+const schnitt = werte => werte.length ? summe(werte) / werte.length : null;
+function median(werte) {
+  if (!werte.length) return null;
+  const s = [...werte].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// --- Attacken ----------------------------------------------------------------
+
+/* Eine Attacke: { id, art, beginn, ende, staerke, einschraenkung, merkmale, mittel: [{ name, zeit, wirkung }], notiz, geaendert }
+   Zeiten sind Ortszeit wie "2026-12-24T14:20" und lassen sich als Text vergleichen. Die neueste steht vorn.
+   Ein leeres Ende heißt bei der neuesten: läuft noch, sonst: unbekannt. */
+const laeuft = (attacken, e) => !e.ende && e.id === attacken[0]?.id;
+const bisWann = (attacken, e, jetzt) => e.ende || (laeuft(attacken, e) ? jetzt : e.beginn);
+const minuten = (attacken, e, jetzt) => Math.max(0, Math.round((new Date(bisWann(attacken, e, jetzt)) - new Date(e.beginn)) / 60_000));
+const istMigraene = e => e.art !== "Kopfschmerz";
+
+/** { Tag: [Attacken] } für jeden Tag, den eine Attacke berührt. Endet sie genau um Mitternacht, zählt der neue Tag nicht mit. */
+function nachTagen(attacken, jetzt) {
+  const tage = {};
+  for (const e of attacken) {
+    const ende = bisWann(attacken, e, jetzt);
+    let tag = e.beginn.slice(0, 10);
+    do { (tage[tag] ??= []).push(e); tag = tagPlus(tag, 1); } while (ende > `${tag}T00:00`);
+  }
+  return tage;
+}
+
+/** Jeder Tag, an dem sie etwas gegen Schmerzen genommen hat: bei einer Attacke oder, zum Beispiel gegen Krämpfe, ohne eine. */
+const mitteltage = (attacken, tage = {}) => new Set([...attacken, ...Object.values(tage)].flatMap(e => (e.mittel ?? []).map(m => m.zeit.slice(0, 10))));
+
+/** Wie oft jedes Mittel genommen wurde, wie oft davon ohne Attacke und wie es gewirkt hat, das häufigste zuerst. „tage“ sind Tagesprotokolle. */
+function mittelzahlen(attacken, tage) {
+  const zahlen = new Map();
+  const zaehlen = (m, ohne) => { const z = zahlen.get(m.name) ?? { alle: 0, ohne: 0, well: 0, partly: 0, poorly: 0 }; z.alle++; z.ohne += ohne; if (m.wirkung) z[m.wirkung]++; zahlen.set(m.name, z); };
+  for (const e of attacken) for (const m of e.mittel) zaehlen(m, 0);
+  for (const t of tage) for (const m of t.mittel ?? []) zaehlen(m, 1);
+  return [...zahlen].sort((a, b) => b[1].alle - a[1].alle);
+}
+
+/** Zahlen für einen Monat, so wie sie Ärzte im Kopfschmerzkalender zählen. */
+function monatszahlen(monat, attacken, jetzt, protokoll) {
+  const tage = tageIm(monat), belegt = nachTagen(attacken, jetzt), mittel = mitteltage(attacken, protokoll);
+  const begonnen = attacken.filter(e => e.beginn.startsWith(monat));
+  return {
+    migraene: tage.filter(t => belegt[t]?.some(istMigraene)).length,
+    kopfschmerz: tage.filter(t => belegt[t]).length,
+    mittel: tage.filter(t => mittel.has(t)).length,
+    attacken: begonnen.length,
+    staerke: schnitt(begonnen.filter(e => e.staerke).map(e => e.staerke)),
+    dauer: schnitt(begonnen.filter(e => e.ende).map(e => minuten(attacken, e, jetzt))),
+  };
+}
+
+// --- Zyklus ------------------------------------------------------------------
+
+/* Eine Periode: { id, beginn, ende, ausgeblendet, geaendert } mit Tagen wie "2026-12-24". Ein Zyklus zählt vom ersten Tag
+   der Blutung bis zum Tag vor der nächsten. Ausgeblendete Zyklen fließen in keine Rechnung ein. */
+
+const LAEUFT_HOECHSTENS = 10;  // danach gilt eine Periode ohne Ende als vergessen, nicht als laufend
+
+/** Aufsteigend, mit letztem Blutungstag und Zykluslänge. Fehlt das Ende, wird es mit der üblichen Dauer geschätzt. */
+function periodenliste(perioden, heute, uebliche = 5) {
+  const liste = [...perioden].sort((a, b) => a.beginn < b.beginn ? -1 : 1);
+  const dauern = liste.filter(p => p.ende && !p.ausgeblendet).map(p => tageBis(p.beginn, p.ende) + 1).slice(-6);
+  const dauer = dauern.length ? Math.round(schnitt(dauern)) : uebliche;
+  return liste.map((p, i) => {
+    const folgende = liste[i + 1]?.beginn;
+    const offen = !p.ende && !folgende && tageBis(p.beginn, heute) < LAEUFT_HOECHSTENS;
+    const letzter = p.ende || (offen ? heute : [tagPlus(p.beginn, dauer - 1), heute, folgende ? tagPlus(folgende, -1) : heute].sort()[0]);
+    return { ...p, letzter, offen, laenge: folgende ? tageBis(p.beginn, folgende) : null, dauer: p.ende ? tageBis(p.beginn, p.ende) + 1 : null };
+  });
+}
+
+/** Stand und Vorhersage. Gerechnet wird mit dem Durchschnitt der letzten sechs Zyklen, ohne eigene Zyklen mit der angegebenen Länge. */
+function zyklusstand(perioden, einstellungen, tage, heute) {
+  const uebliche = einstellungen.periodendauer || 5, liste = periodenliste(perioden, heute, uebliche);
+  if (!liste.length) return null;
+  const laengen = liste.filter(p => p.laenge >= 15 && p.laenge <= 60 && !p.ausgeblendet).map(p => p.laenge).slice(-6);
+  const dauern = liste.filter(p => p.dauer && !p.ausgeblendet).map(p => p.dauer).slice(-6);
+  const laenge = laengen.length ? Math.round(schnitt(laengen)) : einstellungen.zykluslaenge || 28;
+  const aktuell = liste.at(-1), hormonell = ["kombi", "andere"].includes(einstellungen.verhuetung);
+  // Ein positiver Ovulationstest zeigt den Eisprung für den nächsten Tag an. Die Periode folgt etwa 14 Tage danach.
+  const test = hormonell ? null : Object.keys(tage).filter(t => t > aktuell.letzter && t <= heute && tage[t].merkmale?.includes("positive ovulation test")).sort().at(-1);
+  const naechste = test ? tagPlus(test, 15) : tagPlus(aktuell.beginn, laenge);
+  const eisprung = hormonell ? null : tagPlus(naechste, -14);
+  return {
+    liste, aktuell, laengen, laenge, naechste, eisprung,
+    dauer: dauern.length ? Math.round(schnitt(dauern)) : uebliche,
+    geschaetzt: !laengen.length,
+    spanne: laengen.length >= 3 ? Math.ceil((Math.max(...laengen) - Math.min(...laengen)) / 2) : null,
+    tag: tageBis(aktuell.beginn, heute) + 1,
+    inTagen: tageBis(heute, naechste),
+    fruchtbarVon: eisprung && tagPlus(eisprung, -5),
+  };
+}
+
+/** { tag, bisNaechste, name } für einen beliebigen Tag, auch in früheren Zyklen und in der Vorhersage. */
+function zykluslage(stand, tag) {
+  if (!stand || tag < stand.liste[0].beginn) return null;
+  let beginn, naechste, letzter;
+  if (tag >= stand.naechste && tageBis(stand.aktuell.beginn, stand.naechste) >= stand.laenge) {  // vorhergesagte Zyklen
+    const n = Math.floor(tageBis(stand.naechste, tag) / stand.laenge);
+    beginn = tagPlus(stand.naechste, n * stand.laenge);
+    naechste = tagPlus(beginn, stand.laenge);
+    letzter = tagPlus(beginn, stand.dauer - 1);
+  } else {
+    const i = stand.liste.findLastIndex(p => p.beginn <= tag);
+    ({ beginn, letzter } = stand.liste[i]);
+    naechste = stand.liste[i + 1]?.beginn ?? stand.naechste;
+  }
+  const nr = tageBis(beginn, tag) + 1, bisNaechste = tageBis(tag, naechste);
+  const mitte = tagPlus(naechste, -14), eisprung = stand.eisprung === null ? null : mitte;  // die Hälften gibt es auch ohne Eisprung
+  const name = tag <= letzter ? "periode" : eisprung && tag === eisprung ? "eisprung" : eisprung && tag < eisprung && tageBis(tag, eisprung) <= 5 ? "fruchtbar"
+    : bisNaechste <= 7 ? "davor" : tag < mitte ? "danach" : "mitte";
+  return { tag: nr, bisNaechste, name, vorhergesagt: tag > stand.aktuell.letzter && beginn > stand.aktuell.beginn };
+}
+
+// --- Zusammenhänge -----------------------------------------------------------
+
+// Gemeldet wird nur, was sich mit Zufall schlecht erklären lässt. Vier Regeln, ohne die es falschen Alarm gibt, geprüft an
+// erfundenen Tagebüchern ohne jeden Zusammenhang (test_app.mjs): Wenige Zyklen beweisen noch nichts. Was erst durch die Migräne
+// kommt, ist kein Vorzeichen. Benachbarte Tage ähneln sich von allein. Und ein Wert „davor“ darf nichts von der Attacke enthalten.
+
+/** Migräne von zwei Tagen vor bis zum dritten Tag der Periode, verglichen mit allen übrigen Tagen seit Beginn der Aufzeichnung.
+    Das Fenster und „zwei von drei Zyklen“ stammen aus der Internationalen Kopfschmerzklassifikation (ICHD-3, A1.1). Bei häufigen
+    Attacken kommen zwei Treffer auch zufällig vor. Deshalb muss die Migräne im Fenster außerdem mindestens doppelt so häufig sein,
+    und dort müssen mehr Attacken beginnen, als der Zufall erklärt. Gezählt werden dafür Attacken, nicht Tage. */
+function umDiePeriode(liste, migraenetage, beginne, seit, heute) {
+  const imFenster = new Set(), zyklen = [];
+  for (const p of liste) {
+    const tage = [-2, -1, 0, 1, 2].map(n => tagPlus(p.beginn, n));
+    if (p.ausgeblendet || tage[0] < seit || tage[4] > heute) continue;
+    tage.forEach(t => imFenster.add(t));
+    zyklen.push({ beginn: p.beginn, treffer: tage.some(t => migraenetage.has(t)) });
+  }
+  const zaehlen = tage => ({ tage: tage.length, migraene: tage.filter(t => migraenetage.has(t)).length });
+  const innen = zaehlen([...imFenster]), aussen = zaehlen(tageVon(seit, heute).filter(t => !imFenster.has(t)));
+  const treffer = zyklen.filter(z => z.treffer).length;
+  const haeufiger = innen.migraene * aussen.tage >= 2 * aussen.migraene * innen.tage && innen.migraene > 0;
+  const drin = [...imFenster].filter(t => beginne.has(t)).length, draussen = [...beginne].filter(t => t >= seit && t <= heute).length - drin;
+  const urteil = zyklen.length < 3 ? "frueh" : treffer * 3 < zyklen.length * 2 ? "keine" : !haeufiger ? "ueberall"
+    : zufallAnteile(drin, innen.tage, draussen, aussen.tage) < .05 ? "haeufung" : "unklar";
+  return { zyklen, treffer, innen, aussen, urteil };
+}
+
+/** Exakter Test nach Fisher, zweiseitig: Wie wahrscheinlich ist ein so großer Unterschied zwischen „a von n“ und „b von m“ bei reinem Zufall? */
+function zufallAnteile(a, n, b, m) {
+  const log = [0];  // log[i] = Logarithmus von i Fakultät
+  for (let i = 1; i <= n + m; i++) log[i] = log[i - 1] + Math.log(i);
+  const ueber = (x, y) => log[x] - log[y] - log[x - y], k = a + b;
+  const p = i => Math.exp(ueber(n, i) + ueber(m, k - i) - ueber(n + m, k)), hier = p(a) * (1 + 1e-9);
+  let gesamt = 0;
+  for (let i = Math.max(0, k - m); i <= Math.min(n, k); i++) if (p(i) <= hier) gesamt += p(i);
+  return Math.min(1, gesamt);
+}
+
+/** Zweiseitiger t-Test: Wie wahrscheinlich weicht der Durchschnitt dieser Unterschiede bei reinem Zufall so weit von null ab? */
+function zufallSchnitt(unterschiede) {
+  const n = unterschiede.length, mitte = schnitt(unterschiede), fehler = Math.sqrt(summe(unterschiede.map(u => (u - mitte) ** 2)) / (n - 1) / n);
+  if (n < 3 || !fehler) return 1;
+  // Für ganze Freiheitsgrade ist das eine endliche Reihe: Abramowitz und Stegun, 26.7.3 und 26.7.4
+  const frei = n - 1, ungerade = frei % 2, winkel = Math.atan(Math.abs(mitte) / fehler / Math.sqrt(frei));
+  let glied = ungerade ? Math.cos(winkel) : 1, reihe = 0;
+  for (let k = ungerade ? 2 : 1; k < frei; k += 2) { reihe += glied; glied *= Math.cos(winkel) ** 2 * k / (k + 1); }
+  return Math.max(0, 1 - (ungerade ? 2 / Math.PI * (winkel + Math.sin(winkel) * reihe) : Math.sin(winkel) * reihe));
+}
+
+/** Vergleicht einen Messwert an bestimmten Tagen mit dem üblichen Wert an den übrigen Tagen. Auch die liegen bei gerundeten
+    Werten nicht genau zur Hälfte darüber. Darum entscheidet, ob es an den bestimmten Tagen einseitiger ist als an den übrigen. */
+function vergleiche(verlauf, schluessel, tage, uebrige) {
+  const werte = liste => liste.map(t => verlauf[t]?.[schluessel]).filter(w => typeof w === "number");
+  const hier = werte(tage), sonst = werte(uebrige), ueblich = median(sonst), zaehlen = liste => [liste.filter(w => w > ueblich).length, liste.filter(w => w < ueblich).length];
+  const [hoeher, niedriger] = zaehlen(hier), [hoeherSonst, niedrigerSonst] = zaehlen(sonst);
+  return { n: hier.length, sonst: sonst.length, wert: median(hier), ueblich, hoeher, niedriger, zufall: zufallAnteile(hoeher, hoeher + niedriger, hoeherSonst, hoeherSonst + niedrigerSonst) };
+}
+
+/** Vergleicht einen Messwert in den sieben Tagen vor der Periode mit dem Rest desselben Zyklus, die Blutung ausgenommen. Jeder
+    Zyklus zählt einmal: Einzelne Tage zu zählen täuscht, weil sich Ruhepuls oder Temperatur von Tag zu Tag wenig ändern. */
+function vorPerioden(verlauf, schluessel, liste) {
+  const mittel = (von, bis) => { const werte = tageVon(von, bis).map(t => verlauf[t]?.[schluessel]).filter(w => typeof w === "number"); return werte.length >= 3 ? schnitt(werte) : null; };
+  const zyklen = liste.slice(1).flatMap((p, i) => {
+    const { letzter, laenge, ausgeblendet } = liste[i], davor = mittel(tagPlus(p.beginn, -7), tagPlus(p.beginn, -1)), sonst = mittel(tagPlus(letzter, 1), tagPlus(p.beginn, -8));
+    return ausgeblendet || laenge > 60 || davor === null || sonst === null ? [] : [[davor, sonst]];
+  }), unterschiede = zyklen.map(([davor, sonst]) => davor - sonst);
+  return { n: zyklen.length, wert: schnitt(zyklen.map(z => z[0])), ueblich: schnitt(zyklen.map(z => z[1])),
+    hoeher: unterschiede.filter(u => u > 0).length, niedriger: unterschiede.filter(u => u < 0).length, zufall: zufallSchnitt(unterschiede) };
+}
+
+/** Der Tag oder die Nacht vor jeder Attacke. Nur Attacken, vor denen mindestens ein Tag ohne Kopfschmerz lag.
+    Beginnt sie vor sechs Uhr, war die Nacht schon betroffen, dann zählt die davor. */
+function vorAttacken(attacken, belegt, nacht) {
+  return attacken.filter(istMigraene).filter(e => !belegt[tagPlus(e.beginn.slice(0, 10), -1)])
+    .map(e => { const tag = e.beginn.slice(0, 10); return nacht && e.beginn.slice(11) >= "06:00" ? tag : tagPlus(tag, -1); });
+}
+
+/** Wie oft begann am nächsten Tag eine Migräne, mit und ohne ein bestimmtes Merkmal im Tagesprotokoll? Tage mit einer Attacke zählen
+    nicht: An ihnen ist Übelkeit eine Folge und kein Vorzeichen, und Sport fehlt, weil es ihr schlecht ging. */
+function nachMerkmal(tage, woerter, attacken, jetzt) {
+  const beginn = new Set(attacken.filter(istMigraene).map(e => e.beginn.slice(0, 10))), belegt = nachTagen(attacken, jetzt);
+  const protokoll = Object.keys(tage).filter(t => tagPlus(t, 1) < jetzt.slice(0, 10) && tage[t].merkmale?.length && !belegt[t]);
+  const folgt = t => beginn.has(tagPlus(t, 1));
+  const zaehlen = liste => ({ tage: liste.length, migraene: liste.filter(folgt).length });
+  return woerter.map(wort => ({
+    wort, mit: zaehlen(protokoll.filter(t => tage[t].merkmale.includes(wort))), ohne: zaehlen(protokoll.filter(t => !tage[t].merkmale.includes(wort))),
+  }));
+}
+
+/** Die häufigsten Wörter einer Liste, das häufigste zuerst: [[Wort, Anzahl], …] */
+function haeufigste(woerter) {
+  const zahl = new Map();
+  for (const wort of woerter) zahl.set(wort, (zahl.get(wort) ?? 0) + 1);
+  return [...zahl].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+}
+
+// --- Blutung eintragen --------------------------------------------------------
+
+/** Blutung an einem Tag: verlängert eine Periode, die höchstens zwei Tage entfernt ist, sonst beginnt eine neue. */
+function blutungDazu(perioden, tag, heute, uebliche, neu) {
+  const liste = periodenliste(perioden, heute, uebliche);
+  if (liste.some(p => p.beginn <= tag && tag <= p.letzter)) return perioden;
+  const aendern = (p, felder) => perioden.map(x => x.id === p.id ? { ...x, ...felder, geaendert: neu.geaendert } : x);
+  const davor = liste.findLast(p => p.letzter < tag), danach = liste.find(p => p.beginn > tag);
+  if (davor && tageBis(davor.letzter, tag) <= 2) {
+    const weiter = tag === heute && tageBis(davor.beginn, heute) < LAEUFT_HOECHSTENS;
+    return aendern(davor, { ende: weiter ? "" : tag });
+  }
+  if (danach && tageBis(tag, danach.beginn) <= 2) return aendern(danach, { beginn: tag });
+  return [...perioden, { ...neu, beginn: tag, ende: tageBis(tag, heute) <= 1 ? "" : tag }];
+}
+
+/** Doch keine Blutung: kürzt die Periode am Rand. Ein Tag mittendrin ändert nichts, Pausen gehören dazu. */
+function blutungWeg(perioden, tag, heute, uebliche, geaendert) {
+  const p = periodenliste(perioden, heute, uebliche).find(p => p.beginn <= tag && tag <= p.letzter);
+  if (!p) return perioden;
+  if (p.beginn === p.letzter) return perioden.filter(x => x.id !== p.id);
+  const felder = tag === p.letzter ? { ende: tagPlus(tag, -1) } : tag === p.beginn ? { beginn: tagPlus(tag, 1) } : null;
+  return felder ? perioden.map(x => x.id === p.id ? { ...x, ...felder, geaendert } : x) : perioden;
+}
+
+// --- Zwei Tagebücher zusammenführen --------------------------------------------------
+
+/** Ergänzt fehlende Einträge und übernimmt neuere Fassungen. Gelöscht oder durch Älteres ersetzt wird nichts. */
+function zusammenfuehren(eigen, fremd) {
+  let uebernommen = 0;
+  const mischen = (alte, neue) => {
+    const alle = new Map(alte);
+    for (const [schluessel, wert] of neue) if (!(alle.get(schluessel)?.geaendert >= wert.geaendert)) { alle.set(schluessel, wert); uebernommen++; }
+    return alle;
+  };
+  const mitId = liste => liste.map(e => [e.id, e]), liste = teil => [...mischen(mitId(eigen[teil]), mitId(fremd[teil])).values()];
+  const attacken = liste("attacken"), perioden = liste("perioden"), tage = Object.fromEntries(mischen(Object.entries(eigen.tage), Object.entries(fremd.tage)));
+  const eigene = { ...fremd.einstellungen.eigene };
+  for (const [gruppe, woerter] of Object.entries(eigen.einstellungen.eigene ?? {})) eigene[gruppe] = [...new Set([...(eigene[gruppe] ?? []), ...woerter])];
+  const seit = [fremd.einstellungen.seit, eigen.einstellungen.seit].filter(Boolean).sort()[0];
+  return { uebernommen, daten: { attacken, perioden, tage, einstellungen: { ...fremd.einstellungen, ...eigen.einstellungen, eigene, ...(seit && { seit }) } } };
+}
+
+// --- Wetter --------------------------------------------------------------------------
+
+/** { Tag: { druck, druck_wechsel, … } } aus den Listen des Wetterdienstes. Der Wechsel ist der Unterschied zum Vortag. Fehlt ein Wert, bleibt er weg. */
+function wettertage(tage, reihen) {
+  const istZahl = w => typeof w === "number" && Number.isFinite(w);
+  return Object.fromEntries(tage.map((tag, i) => [tag, Object.fromEntries(Object.entries(reihen).flatMap(([name, liste]) => {
+    const wert = liste?.[i], davor = liste?.[i - 1];
+    return !istZahl(wert) ? [] : [[name, wert], ...(name !== "feuchte" && istZahl(davor) ? [[`${name}_wechsel`, Math.round((wert - davor) * 10) / 10]] : [])];
+  }))]).filter(([, werte]) => Object.keys(werte).length));
+}
+
+// --- Alte deutsche Einträge ------------------------------------------------------------
+
+// Bis zum 25.12.2026 war die App deutsch, und die Begriffe stehen so in den Einträgen und Sicherungen. Beim Lesen werden sie übersetzt.
+const AUS_DEUTSCH = {
+  einseitig: "one-sided", beidseitig: "both sides", pulsierend: "throbbing", "drückend": "pressing",
+  links: "left", rechts: "right", Stirn: "forehead", "Schläfe": "temple", "hinter dem Auge": "behind the eye", Hinterkopf: "back of the head", Nacken: "neck",
+  "Übelkeit": "nausea", Erbrechen: "vomiting", "Licht stört": "sensitive to light", "Lärm stört": "sensitive to noise", "Gerüche stören": "sensitive to smells", "Bewegung verschlimmert es": "worse when moving", Schwindel: "dizziness",
+  Flimmersehen: "flickering vision", "Kribbeln, Taubheit": "tingling or numbness", "Sprachstörung": "trouble speaking",
+  "Müdigkeit": "tiredness", "Gähnen": "yawning", "Heißhunger": "cravings", Nackenschmerzen: "neck pain", Gereiztheit: "irritability",
+  Stress: "stress", Erholung: "relaxing after stress", Schlafrhythmus: "change in sleep", Periode: "period", Wetter: "weather", Alkohol: "alcohol", "Essen ausgelassen": "skipped meal", "Zu wenig getrunken": "not enough water", Bildschirm: "screen time", "Grelles Licht": "bright light",
+  "Dunkelheit und Ruhe": "dark quiet room", Schlaf: "sleep", "Kälte": "cold", "Wärme": "warmth", Trinken: "drinking water", "Frische Luft": "fresh air", Kaffee: "coffee",
+  "Krämpfe": "cramps", "Rückenschmerzen": "back pain", Brustspannen: "tender breasts", "Blähbauch": "bloating", "Unreine Haut": "acne",
+  gut: "good", "voller Energie": "energetic", gereizt: "irritable", traurig: "sad", "ängstlich": "anxious", antriebslos: "unmotivated",
+  "Viel Kaffee": "lots of coffee", "Viel Bildschirm": "lots of screen time", Sport: "exercise", Unterwegs: "travelling", Wetterumschwung: "change in weather",
+  Sex: "sex", "Ovulationstest positiv": "positive ovulation test", "Ausfluss klar und dehnbar": "clear stretchy discharge", "Pille vergessen": "missed pill",
+};
+const DEUTSCHE_ANGABEN = {  // dasselbe Wort bedeutet hier je nach Feld etwas anderes
+  blutung: { Schmierblutung: "spotting", leicht: "light", mittel: "medium", stark: "heavy" },
+  wirkung: { gut: "well", mittel: "partly", schlecht: "poorly" },
+  einschraenkung: { kaum: "hardly", deutlich: "a lot", "im Bett": "in bed" },
+  gruppe: { Schmerz: "Pain", Wo: "Where", Begleitsymptome: "Symptoms", Vorboten: "Early signs", "Möglicher Auslöser": "Possible trigger", "Was hat geholfen": "What helped",
+    Beschwerden: "Body", Stimmung: "Mood", "Der Tag": "Your day", Weiteres: "More" },
+};
+
+/** Übersetzt gespeicherte deutsche Begriffe. Was schon englisch oder selbst geschrieben ist, bleibt, wie es ist. */
+function ausDeutsch({ attacken, perioden, tage, einstellungen }) {
+  const wort = (liste, w) => Object.hasOwn(liste, w) ? liste[w] : w, angabe = (feld, w) => wort(DEUTSCHE_ANGABEN[feld], w), woerter = liste => [...new Set(liste.map(w => wort(AUS_DEUTSCH, w)))];
+  const eigene = {};
+  for (const [gruppe, liste] of Object.entries(einstellungen.eigene ?? {})) eigene[angabe("gruppe", gruppe)] = [...new Set([...(eigene[angabe("gruppe", gruppe)] ?? []), ...liste])];
+  return {
+    attacken: attacken.map(e => ({ ...e, merkmale: woerter(e.merkmale ?? []), ...(e.einschraenkung && { einschraenkung: angabe("einschraenkung", e.einschraenkung) }), mittel: (e.mittel ?? []).map(m => ({ ...m, wirkung: angabe("wirkung", m.wirkung) })) })),
+    perioden,
+    tage: Object.fromEntries(Object.entries(tage).map(([tag, t]) => [tag, { ...t, blutung: angabe("blutung", t.blutung), merkmale: woerter(t.merkmale ?? []) }])),
+    einstellungen: { ...einstellungen, ...(einstellungen.eigene && { eigene }), ...(einstellungen.aus && { aus: einstellungen.aus.map(g => angabe("gruppe", g)) }) },
+  };
+}
+
+// --- Ablage ------------------------------------------------------------------
+
+// Alles Eingetragene liegt im Speicher dieses Geräts. Eine Kopie zu Hause gibt es nur, wenn sie sie einschaltet (kopie.js).
+// Der Ort der Attacken heißt noch wie in der ersten Fassung.
+const ORTE = { attacken: "meine-woche-migraene", perioden: "meine-woche-perioden", tage: "meine-woche-tage", einstellungen: "meine-woche-einstellungen" };
+const VERLAUF = "meine-woche-verlauf", GESICHERT = "meine-woche-migraene-gesichert";
+
+function lesen(ort, sonst) {
+  const text = localStorage.getItem(ort);
+  try { return JSON.parse(text) ?? sonst; } catch { localStorage.setItem(`${ort}-defekt`, text); return sonst; }
+}
+const alles = () => ausDeutsch({ attacken: lesen(ORTE.attacken, []), perioden: lesen(ORTE.perioden, []), tage: lesen(ORTE.tage, {}), einstellungen: lesen(ORTE.einstellungen, {}) });
+
+let daten = alles();                 // Eingetragenes
+let verlauf = lesen(VERLAUF, {});    // { Tag: Tageswerte vom Band }
+let beispiel = false;                // zeigt erfundene Werte und speichert nichts
+let mitlesen = null;                 // { am } auf Geräten, die das Tagebuch von zu Hause nur zeigen. „am“ ist leer, solange es noch nicht da ist
+
+const jetzt = () => alsText(new Date());
+const heute = () => jetzt().slice(0, 10);
+const kennung = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+
+function speichern(teil, wert) {
+  if (mitlesen) return false;
+  if (teil === "attacken") wert.sort((a, b) => a.beginn < b.beginn ? 1 : a.beginn > b.beginn ? -1 : 0);
+  if (!beispiel) {
+    try {
+      localStorage.setItem(ORTE[teil], JSON.stringify(wert));
+    } catch {
+      melden("Not saved: the storage on this device is full or blocked.");
+      return false;
+    }
+    navigator.storage?.persist?.();  // bittet das iPhone, die Einträge nicht wegzuräumen
+    kopieVormerken();
+  }
+  daten[teil] = wert;
+  return true;
+}
+
+const aendernIn = (teil, id, felder) => speichern(teil, daten[teil].map(e => e.id === id ? { ...e, ...felder, geaendert: Date.now() } : e));
+const attackeAendern = (id, felder) => aendernIn("attacken", id, felder);
+const einstellen = felder => speichern("einstellungen", { ...daten.einstellungen, ...felder });
+const neueAttacke = (beginn, ende) => ({ id: kennung(), beginn, ende, staerke: null, merkmale: [], mittel: [], notiz: "", geaendert: Date.now() });
+const protokoll = tag => ({ blutung: "", merkmale: [], mittel: [], notiz: "", ...daten.tage[tag] });
+
+/** Ein Tag ohne jede Angabe verschwindet wieder aus dem Speicher. */
+function tagAendern(tag, felder) {
+  const neu = { ...protokoll(tag), ...felder, geaendert: Date.now() }, tage = { ...daten.tage, [tag]: neu };
+  if (!neu.blutung && !neu.merkmale.length && !neu.mittel.length && !neu.notiz) delete tage[tag];
+  return speichern("tage", tage);
+}
+
+const uebliche = () => daten.einstellungen.periodendauer || 5;
+const stand = () => daten.einstellungen.zyklusAus ? null : zyklusstand(daten.perioden, daten.einstellungen, daten.tage, heute());
+/** Ab wann aufgezeichnet wird. Davor heißt „kein Eintrag“ nicht „keine Migräne“. */
+const seit = () => [daten.einstellungen.seit ?? heute(), ...daten.attacken.map(e => e.beginn.slice(0, 10))].sort()[0];
+
+// --- Teilen, Sichern, Einlesen ------------------------------------------------
+
+/** Öffnet das Teilen-Menü des iPhones. Wo es das nicht gibt, wird die Datei heruntergeladen. */
+async function teilen(datei) {
+  if (navigator.canShare?.({ files: [datei] })) {
+    try {
+      await navigator.share({ files: [datei] });
+      return true;
+    } catch (fehler) {
+      if (fehler.name !== "AbortError") melden("Sharing didn’t work. Please try again.");
+      return false;
+    }
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(datei);
+  link.download = datei.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  return true;
+}
+
+async function sichern() {
+  const inhalt = JSON.stringify({ app: "meine-woche", erstellt: jetzt(), ...daten }, null, 1);
+  if (!await teilen(new File([inhalt], `My-Week-Backup-${heute()}.json`, { type: "application/json" }))) return;
+  if (!beispiel) localStorage.setItem(GESICHERT, jetzt());
+  zeichnen();
+  melden("Entries backed up.");
+}
+
+const ZEIT = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/, TAG = /^\d{4}-\d\d-\d\d$/, KENNUNG = /^[\w-]+$/;
+const istText = wert => typeof wert === "string", texte = liste => Array.isArray(liste) && liste.every(istText);
+const istMittel = m => istText(m.name) && ZEIT.test(m.zeit) && istText(m.wirkung);
+const GUELTIG = {
+  attacke: e => KENNUNG.test(e.id) && ZEIT.test(e.beginn) && (e.ende === "" || ZEIT.test(e.ende)) && istText(e.notiz) && Number.isFinite(e.geaendert)
+    && (e.staerke === null || (Number.isInteger(e.staerke) && e.staerke >= 1 && e.staerke <= 10)) && texte(e.merkmale)
+    && [e.art ?? "", e.einschraenkung ?? ""].every(istText) && e.mittel.every(istMittel),
+  periode: p => KENNUNG.test(p.id) && TAG.test(p.beginn) && (p.ende === "" || TAG.test(p.ende)) && Number.isFinite(p.geaendert),
+  tag: ([tag, t]) => TAG.test(tag) && istText(t.blutung) && texte(t.merkmale) && (t.mittel ?? []).every(istMittel) && istText(t.notiz) && Number.isFinite(t.geaendert),
+};
+
+/** Prüft eine Sicherung oder die Kopie von zu Hause. Die erste Fassung der App kannte nur Attacken und nannte sie „eintraege“. */
+function pruefeTagebuch(roh) {
+  const { seit, ...rest } = roh.einstellungen ?? {};
+  const neu = { attacken: roh.attacken ?? roh.eintraege, perioden: roh.perioden ?? [], tage: roh.tage ?? {}, einstellungen: { ...rest, ...(TAG.test(seit) && { seit }) } };
+  if (!neu.attacken.every(GUELTIG.attacke) || !neu.perioden.every(GUELTIG.periode) || !Object.entries(neu.tage).every(GUELTIG.tag)) throw new Error("unvollständig");
+  return ausDeutsch(neu);
+}
+
+/** Nimmt fremde Einträge zu den eigenen dazu. Gibt zurück, wie viele neu waren, oder null, wenn der Speicher voll ist. */
+function einmischen(fremd) {
+  const { daten: neu, uebernommen } = zusammenfuehren(daten, fremd);
+  return Object.keys(ORTE).every(teil => speichern(teil, neu[teil])) ? uebernommen : null;
+}
+
+async function einlesen(datei) {
+  let neu;
+  try {
+    neu = pruefeTagebuch(JSON.parse(await datei.text()));
+  } catch {
+    return melden("This is not a backup from this app. Your entries are unchanged.");
+  }
+  const uebernommen = einmischen(neu);
+  if (uebernommen === null) return;
+  zeichnen();
+  melden(uebernommen === 1 ? "1 entry imported." : `${uebernommen} entries imported.`);
+}
+
+// --- Bilder ------------------------------------------------------------------
+
+// Jedes Wort zum Antippen hat ein Bild: ein Emoji oder, wo keines passt, eine kleine Zeichnung. Eigene Wörter bekommen
+// ihren Anfangsbuchstaben. Das Bild ist nur Schmuck: Gespeichert, vorgelesen und gedruckt wird allein das Wort.
+
+const ROT = "#e5383b", HAUT = "#ffce54", DUNKLER = "#efb23a", HAAR = "#80502f", STRICH = "#5b3a1e";
+/** Eine schmerzende Stelle: außen weich, innen kräftig. */
+const stelle = (x, y, r, flach = 1) => `<g fill="${ROT}"><ellipse cx="${x}" cy="${y}" rx="${r * 1.6}" ry="${r * 1.6 * flach}" opacity=".3"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * flach}" opacity=".88"/></g>`;
+const linie = (weg, farbe = ROT, breite = 2.8) => `<path d="${weg}" fill="none" stroke="${farbe}" stroke-width="${breite}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const hals = `<path d="M20 27h8v9c6 1 11 4 11 11H9c0-7 5-10 11-11z" fill="${DUNKLER}"/>`;
+
+// Der Kopf von vorn, wie im Spiegel: links ist links
+const vorn = (darauf = "", gesicht = true) => `<path d="M8.5 34c1.8-4 .9-9 .9-13.5C9.4 9.5 15.5 3 24 3s14.6 6.5 14.6 17.5c0 4.5-.9 9.5.9 13.5z" fill="${HAAR}"/>${hals}
+  <ellipse cx="24" cy="20.5" rx="10.5" ry="12.5" fill="${HAUT}"/><path d="M13.3 20C13 11.5 17.5 6.5 24 6.5S35 11.5 34.7 20c-3-1.5-5-4-6-7.2-3 4-9 6.7-15.4 7.2z" fill="${HAAR}"/>
+  ${gesicht ? `<circle cx="19.7" cy="22" r="1.5" fill="${STRICH}"/><circle cx="28.3" cy="22" r="1.5" fill="${STRICH}"/>${linie("M21 28.5c1.8-1.3 4.2-1.3 6 0", STRICH, 1.5)}` : ""}${darauf}`;
+// Der Kopf von der Seite, Blick nach rechts
+const seite = darauf => `<path d="M13.5 47c1.5-5 2-9 1.3-14.5L28 31c-.3 5 .5 7.5 4 9 2.5 1 4 3.5 4 7z" fill="${DUNKLER}"/>
+  <path d="M13 19C13 9 19 5 25.5 5 32 5 35.5 9 36 14c.2 2.6 2 4.8 2.9 6.8.5 1.1-.2 1.7-1.7 1.9.5 1.2.4 2 .1 3 .2 4.3-1 6.3-5 6.3h-3.8c-2.5 3.5-8.5 4.5-11.5 2C13.5 30 13 25 13 19z" fill="${HAUT}"/>
+  <path d="M10.8 21C8.8 10.5 15.5 3 25.5 3c6 0 10 3 10.8 8-4.3 2.8-9.8 3-12.8 2 .3 3.8-.7 7-2.5 9.5-.2 3.5-1.8 6.5-5 8.5C12.8 28.5 11.4 24.8 10.8 21z" fill="${HAAR}"/><circle cx="33" cy="18.5" r="1.4" fill="${STRICH}"/>${darauf}`;
+// Der Oberkörper
+const STOFF = "#f29bb8";
+const koerper = (darauf, oben = "") => `${linie("M10.5 4.5C8 13 6.3 20 5.3 29M37.5 4.5c2.5 8.5 4.2 15.5 5.2 24.5", HAUT, 5.5)}
+  <path d="M10.5 1.5h27c-1 4-3.2 8-3.7 13.5-.3 5.5 3.7 10 4.2 17 .3 5-.4 10-.5 15h-27c-.1-5-.8-10-.5-15 .5-7 4.5-11.5 4.2-17C13.7 9.5 11.5 5.5 10.5 1.5z" fill="${HAUT}"/>
+  <path d="M14.5 1.5h4c.3 3 2.5 5 5.5 5s5.2-2 5.5-5h4l1.8 3.5c-.8 3-1.3 5.5-1.5 9H14.2c-.2-3.5-.7-6-1.5-9z" fill="${STOFF}"/><path d="M9.9 35c8 3.5 20.2 3.5 28.2 0 .2 4-.5 8-.6 12h-27c-.1-4-.8-8-.6-12z" fill="${STOFF}"/>${darauf}`;
+const nabel = linie("M24 26.5v1.8", STRICH, 1.6);
+const tropfen = (x, y, g) => `<path transform="translate(${x} ${y}) scale(${g})" d="M0-12C4.3-6 7.5-2 7.5 2.7a7.5 7.5 0 0 1-15 0C-7.5-2-4.3-6 0-12z" fill="#d6336c"/><path transform="translate(${x} ${y}) scale(${g})" d="M-4.2 2.5c0 2.5 1.5 4 3.3 4.5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".6"/>`;
+
+const BILDER = {
+  // Schmerz und Stelle
+  "one-sided": vorn(`<path d="M24 3C15.5 3 9.4 9.5 9.4 20.5c0 7 5 12.5 14.6 12.5z" fill="${ROT}" opacity=".72"/>`), "both sides": vorn(stelle(12.5, 18, 5) + stelle(35.5, 18, 5)),
+  "throbbing": vorn(linie("M6.8 13c-2 4.5-2 9.5 0 14M41.2 13c2 4.5 2 9.5 0 14") + `<g opacity=".5">${linie("M2 10c-3 6.5-3 13.5 0 20M46 10c3 6.5 3 13.5 0 20")}</g>`), "pressing": vorn(linie("M1.5 19h7M5.5 15l3.8 4-3.8 4M46.5 19h-7M42.5 15l-3.8 4 3.8 4")),
+  "left": vorn(stelle(13.5, 16, 6)), "right": vorn(stelle(34.5, 16, 6)), "forehead": vorn(stelle(24, 12.5, 7, .6)), "temple": vorn(stelle(14, 20.5, 3.8) + stelle(34, 20.5, 3.8)),
+  "behind the eye": vorn(stelle(28.3, 22, 4.5) + `<circle cx="28.3" cy="22" r="1.5" fill="${STRICH}"/>`), "back of the head": seite(stelle(14, 18, 6)), "neck": seite(stelle(17.5, 37, 5)), "neck pain": seite(stelle(17.5, 37, 5)),
+  // Beschwerden
+  "nausea": "🤢", "vomiting": "🤮", "sensitive to light": "💡", "sensitive to noise": "🔊", "sensitive to smells": "👃", "worse when moving": "🚶‍♀️", "dizziness": "😵‍💫",
+  "flickering vision": "✨", "tingling or numbness": "🖐️", "trouble speaking": "💬", "tiredness": "😴", "yawning": "🥱", "cravings": "🍫", "irritability": "😤",
+  "cramps": koerper(stelle(24, 34, 7) + linie("M26 28.5l-4.5 5.5h5l-4.5 5.5", "#fff", 2.2)), "back pain": koerper(linie("M24 15.5v18", DUNKLER, 2.6) + stelle(24, 27, 6)),
+  "tender breasts": koerper(nabel + stelle(18.8, 10, 3.6) + stelle(29.2, 10, 3.6)), "bloating": "🎈",
+  "acne": vorn(`<g fill="#e4573d"><circle cx="17" cy="26" r="1.5"/><circle cx="19.5" cy="28.5" r="1.1"/><circle cx="31" cy="25.5" r="1.5"/><circle cx="29" cy="28.3" r="1.1"/><circle cx="25.5" cy="17" r="1.2"/><circle cx="24" cy="31" r="1"/></g>`, false),
+  // Auslöser und der Tag
+  "stress": "🤯", "relaxing after stress": "😌", "change in sleep": "⏰", "period": "🩸", "skipped meal": "🍽️", "not enough water": "💧", "weather": "🌦️", "change in weather": "🌦️", "heat": "🥵", "bright light": "☀️",
+  "screen time": "💻", "lots of screen time": "💻", "strong smells": "👃", "smoke": "🚬", "alcohol": "🍷", "certain foods": "🧀", "lots of coffee": "☕️", "exercise": "🏃‍♀️", "travelling": "✈️",
+  // Was hilft
+  "dark quiet room": "🌙", "sleep": "🛌", "cold": "🧊", "warmth": "♨️", "drinking water": "💧", "fresh air": "🍃", "coffee": "☕️",
+  // Stimmung und Weiteres
+  "good": "😊", "energetic": "🤩", "irritable": "😤", "sad": "😢", "anxious": "😰", "unmotivated": "😑",
+  "sex": "❤️", "positive ovulation test": "🧪", "clear stretchy discharge": "💧", "missed pill": "💊",
+  // Kurze Antworten
+  "hardly": "🙂", "a lot": "😣", "in bed": "🛌", "well": "🙂", "partly": "😐", "poorly": "🙁",
+  // Blutung
+  "none": `<path d="M24 9c5.7 8 10 13.3 10 19.6a10 10 0 0 1-20 0C14 22.3 18.3 17 24 9z" fill="none" stroke="#d6336c" stroke-width="2.6"/>${linie("M11 11l26 27", "#d6336c", 2.6)}`,
+  "spotting": `${tropfen(15, 17, .55)}${tropfen(31, 24, .7)}${tropfen(18, 34, .5)}`, "light": tropfen(24, 25, 1.45), "medium": tropfen(16, 21, 1.05) + tropfen(31.5, 29, 1.2), "heavy": tropfen(24, 14.5, 1) + tropfen(13, 32, 1.08) + tropfen(35, 32, 1.08),
+};
+
+/** Ein Zeichen oder eine Zeichnung im farbigen Kreis, für Vorleseprogramme unsichtbar. */
+const kreis = (inhalt, klasse = "") => `<span class="bild ${klasse}" aria-hidden="true">${inhalt.startsWith("<") ? `<svg viewBox="0 0 48 48">${inhalt}</svg>` : inhalt}</span>`;
+const bild = wort => Object.hasOwn(BILDER, wort) ? kreis(BILDER[wort]) : kreis(sicher([...wort][0].toUpperCase()), "buchstabe");
+
+// --- Bausteine ---------------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+const sicher = text => String(text).replace(/[&<>"]/g, z => `&#${z.charCodeAt(0)};`);
+const zahlText = (wert, stellen = 0) => wert.toLocaleString("en-GB", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
+const mitVorzeichen = wert => `${wert > 0 ? "+" : ""}${zahlText(wert, 1)}`;
+const datum = (zeit, form) => new Intl.DateTimeFormat("en-GB", form).format(new Date(zeit.length === 10 ? `${zeit}T12:00` : zeit));
+const kurzerTag = zeit => ["weekday", "day", "month"].map(teil => datum(zeit, { [teil]: teil === "day" ? "numeric" : "short" })).join("\u00a0");
+const langerTag = zeit => datum(zeit, { day: "numeric", month: "long" }).replace(" ", "\u00a0");
+const monatsname = monat => datum(`${monat}-01`, { month: "long", year: "numeric" });
+const zeitpunkt = zeit => new Date(zeit).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+const dauer = min => { const m = Math.round(min); return (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`).replaceAll(" ", "\u00a0"); };
+const tageText = n => n === 1 ? "1\u00a0day" : `${n}\u00a0days`;
+const grob = min => min < 120 ? dauer(Math.round(min / 10) * 10) : `${Math.round(min / 60)} h`;  // Durchschnitte auf die Minute wären Scheingenauigkeit
+const vorTagen = n => n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`;
+const mehrzahl = (n, wort) => `${n}\u00a0${wort}${n === 1 ? "" : "s"}`;
+
+const ZEICHEN = {
+  heute: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
+  kalender: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  auswertung: '<path d="M5 20V12M12 20V5M19 20v-5"/>',
+  werte: '<path d="M3 12.5h4l2.5-6 4.5 11 2.5-5H21"/>',
+  regler: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+};
+const zeichen = name => `<svg class="zeichen" viewBox="0 0 24 24" aria-hidden="true">${ZEICHEN[name]}</svg>`;
+
+/** Auswahltasten. Welche Wörter gewählt sind, sagt die Funktion „gewaehlt“. Davor kann ein Emoji stehen: [Wert, Name, Emoji] */
+const chips = (tat, woerter, gewaehlt) => `<div class="chips">${woerter.map(wort => {
+  const [wert, name, emoji] = Array.isArray(wort) ? wort : [wort, wort];
+  return `<button type="button" data-tat="${tat}" data-wort="${sicher(wert)}" aria-pressed="${gewaehlt(wert)}">${emoji ? emojiVor(emoji) : ""}<span>${sicher(name)}</span></button>`;
+}).join("")}</div>`;
+const mitEmoji = woerter => woerter.map(wort => [wort, wort, BILDER[wort]]);
+
+/** Auswahl mit Bildern: vier Kacheln nebeneinander, bei großer Schrift weniger. */
+const kacheln = (tat, woerter, gewaehlt, ton = "", dahinter = "") => `<div class="kacheln ${ton}">${woerter.map(wort =>
+  `<button type="button" data-tat="${tat}" data-wort="${sicher(wort)}" aria-pressed="${gewaehlt(wort)}">${bild(wort)}<span>${sicher(wort)}</span></button>`).join("")}${dahinter}</div>`;
+/** Dieselben Kacheln nur zum Ansehen */
+const bildreihe = (woerter, ton = "") => `<div class="kacheln ${ton}">${woerter.map(wort => `<div>${bild(wort)}<span>${sicher(wort)}</span></div>`).join("")}</div>`;
+/** Ein Emoji vor einem Namen */
+const emojiVor = emoji => `<span class="emoji" aria-hidden="true">${emoji}</span>`;
+/** Ein Bild vor einem Text, für Listen und Tabellen */
+const mitBild = (davor, html) => `<span class="mitbild">${davor}<span>${html}</span></span>`;
+
+// Die Angaben zur Attacke folgen dem Papierkalender der Deutschen Migräne- und Kopfschmerzgesellschaft, den Ärzte kennen.
+// Alle Wörter stehen so in den gespeicherten Einträgen. Beim Umbenennen gehört das alte Wort in AUS_DEUTSCH (rechnen.js),
+// sonst werden alte Einträge unvollständig. Kein Gruppenname darf in beiden Listen vorkommen. Jedes Wort hat ein Bild in bilder.js.
+// Die Auslöser folgen der Befragung von 1.207 Patienten, https://pubmed.ncbi.nlm.nih.gov/17403039/, dazu Reisen, Bildschirm und Trinken.
+const GRUPPEN = {
+  "Pain": ["one-sided", "both sides", "throbbing", "pressing"],
+  "Where": ["left", "right", "forehead", "temple", "behind the eye", "back of the head", "neck"],
+  "Symptoms": ["nausea", "vomiting", "sensitive to light", "sensitive to noise", "sensitive to smells", "worse when moving", "dizziness"],
+  "Aura": ["flickering vision", "tingling or numbness", "trouble speaking"],
+  "Early signs": ["tiredness", "yawning", "cravings", "neck pain", "irritability"],
+  "Possible trigger": ["stress", "relaxing after stress", "change in sleep", "period", "skipped meal", "not enough water", "certain foods", "alcohol",
+    "weather", "heat", "bright light", "screen time", "strong smells", "smoke", "exercise", "travelling"],
+  "What helped": ["dark quiet room", "sleep", "cold", "warmth", "drinking water", "fresh air", "coffee"],
+};
+const TAGESGRUPPEN = {
+  "Body": ["cramps", "back pain", "tender breasts", "bloating", "tiredness", "cravings", "nausea", "acne"],
+  "Mood": ["good", "energetic", "irritable", "sad", "anxious", "unmotivated"],
+  "Your day": ["stress", "alcohol", "skipped meal", "not enough water", "lots of coffee", "lots of screen time", "exercise", "travelling", "change in weather"],
+  "More": ["sex", "positive ovulation test", "clear stretchy discharge", "missed pill"],
+};
+const BLUTUNG = ["spotting", "light", "medium", "heavy"], WIRKUNGEN = ["well", "partly", "poorly"], EINSCHRAENKUNG = ["hardly", "a lot", "in bed"];
+const VERHUETUNG = [["keine", "no hormones"], ["kombi", "combined pill, ring or patch"], ["andere", "other hormonal"]];
+// „Nicht häufiger als an zehn Tagen im Monat“: gesundheitsinformation.de, Arzneimittelbedingte Kopfschmerzen
+const MITTELTAGE = 10;
+
+const woerterVon = gruppe => [...new Set([...(GRUPPEN[gruppe] ?? TAGESGRUPPEN[gruppe]), ...(daten.einstellungen.eigene?.[gruppe] ?? [])])];
+const ausGruppe = (merkmale, gruppe) => merkmale.filter(m => woerterVon(gruppe).includes(m));
+const FEST = ["Pain", "Where", "Aura", "More"];  // hier sind keine eigenen Begriffe vorgesehen
+const TON = { "Early signs": "blau", "Possible trigger": "gelb", "What helped": "gruen", "Body": "rosa", "Mood": "gelb", "Your day": "blau" };  // die übrigen lila
+const gruppeHtml = (gruppe, merkmale) => kacheln("merkmal", woerterVon(gruppe), wort => merkmale.includes(wort), TON[gruppe], FEST.includes(gruppe) ? ""
+  : `<button type="button" class="plus" data-tat="eigenes" data-gruppe="${sicher(gruppe)}" aria-label="Add your own word to ${sicher(gruppe)}">${kreis("+")}<span>add</span></button>`);
+
+const stufe = staerke => !staerke ? "offen" : staerke <= 3 ? "leicht" : staerke <= 6 ? "maessig" : "stark";
+const farbe = e => istMigraene(e) ? stufe(e.staerke) : "kopfschmerz";
+
+function zeitraum(e) {
+  const j = jetzt(), beginn = e.beginn.slice(11), ende = bisWann(daten.attacken, e, j), min = minuten(daten.attacken, e, j);
+  const andererTag = ende.slice(0, 10) !== e.beginn.slice(0, 10);
+  if (laeuft(daten.attacken, e)) return `since ${andererTag ? `${kurzerTag(e.beginn)}, ` : ""}${beginn}${min ? `, ${dauer(min)}` : ""}`;
+  if (!e.ende) return `${beginn}, no end logged`;
+  return `${beginn} to ${andererTag ? `${kurzerTag(ende)}, ` : ""}${ende.slice(11)}, ${dauer(min)}`;
+}
+
+const attackenZeile = e => `<a class="zeile" href="#attacke/${e.id}"><span><b><i class="${farbe(e)}"></i>${kurzerTag(e.beginn)} ${istMigraene(e) ? "Migraine" : "Headache"}</b><br>
+  <span class="leise klein">${zeitraum(e)}</span></span><span class="wert">${e.staerke ? `Severity ${e.staerke}` : '<span class="leise">no severity</span>'} ›</span></a>`;
+const periodenZeile = p => `<a class="zeile" href="#periode/${p.id}"><span><b><i class="periode"></i>${kurzerTag(p.beginn)} Period</b><br>
+  <span class="leise klein">${p.offen ? "ongoing" : p.ende ? `to ${kurzerTag(p.ende)}, ${tageText(p.dauer)}` : "no end logged"}${p.laenge ? ` · cycle ${tageText(p.laenge)}` : ""}</span></span><span class="wert">›</span></a>`;
+
+const LAGEN = { periode: "Period", danach: "After your period", fruchtbar: "Fertile days (estimate)", eisprung: "Ovulation (estimate)", mitte: "Second half of the cycle", davor: "Shortly before your period" };
+
+// --- Heute -------------------------------------------------------------------
+
+// Nur in Safari auf dem iPhone. Die installierte App hat einen eigenen Speicher.
+const installierenHtml = navigator.standalone === false ? `<section class="karte"><h2>Add it as an app first</h2>
+  <p>Tap Share, then “Add to Home Screen”. Depending on your iPhone, Share is in the bar at the bottom or behind the three dots.
+  After that, always open “My Week” from the new icon. What you log here in Safari won’t show up there.</p></section>` : "";
+/** Unter jeder Überschrift: was man hier sieht, falls es nicht das eigene Tagebuch dieses Geräts ist. */
+const hinweisHtml = () => beispiel ? '<p><span class="demo">Sample with made-up data</span></p><p class="chips oben"><button type="button" data-tat="beispielEnde">Close sample</button></p>'
+  : mitlesen ? `<p class="leise klein">View only, sent from the iPhone on ${zeitpunkt(mitlesen.am)}</p>` : "";
+/** Was nur dort steht, wo eingetragen werden kann. */
+const zumEintragen = html => mitlesen ? "" : html;
+
+function heuteAnsicht() {
+  const tag = heute(), offen = daten.attacken.find(e => laeuft(daten.attacken, e)), s = stand();
+  return `<div class="kopf"><div><p class="leise">${datum(tag, { weekday: "long" })}</p><h1>${langerTag(tag)}</h1></div>
+      ${zumEintragen(`<a class="rund" href="#einstellungen" aria-label="Settings">${zeichen("regler")}</a>`)}</div>
+    ${hinweisHtml()}${beispiel || mitlesen ? "" : installierenHtml}${mitlesen && !amServer() ? neuesGeraetHtml : ""}${offen ? laeuftHtml(offen) : installierenHtml ? "" : zumEintragen(einrichtenHtml())}${zumEintragen(tippHtml(s, tag))}
+    ${daten.einstellungen.zyklusAus ? "" : zyklusHtml(s, tag)}${migraeneHtml(tag)}${befindenHtml(tag, s)}${bandHtml(tag)}`;
+}
+
+// Die App von der GitHub-Adresse, ohne eigene Einträge, aber zu Hause liegt ein Tagebuch
+const neuesGeraetHtml = `<section class="karte"><h2>New iPhone?</h2><p>Then bring the diary over and continue it on this device. You don’t need this just to look at it.</p>
+  <p class="chips oben"><button type="button" data-tat="kopieAn">Continue here</button></p></section>`;
+
+/** Am Anfang: was Vorhersage und Auswertung brauchen. Verschwindet, sobald alles erledigt oder ausgeblendet ist. */
+function einrichtenHtml() {
+  const { einstellungen: e, perioden, attacken } = daten;
+  if (beispiel || e.eingerichtet) return "";
+  const schritte = [
+    !e.zyklusAus && ["periode/neu", "🩸", "Your last three periods", `${perioden.length} of 3, for the forecast`, perioden.length >= 3],
+    !e.zyklusAus && ["einstellungen/zyklus", "💊", "Contraception", "changes what can be predicted", e.verhuetung],
+    ["neu", "🤕", "Earlier attacks", `${attacken.length} of 3, as far as you remember`, attacken.length >= 3],
+    ["werte", "⌚️", "Connection to the band", "for sleep, heart rate and temperature", zuhause()],
+    ["einstellungen/wetter", "🌦️", "Place for the weather", "optional", e.ort],
+    zuhause() && !amServer() && ["einstellungen/sicherung", "🏠", "Copy at home", "optional, so nothing gets lost", kopie().an],
+  ].filter(Boolean);
+  if (schritte.every(([, , , , fertig]) => fertig)) return "";
+  return `<section class="karte"><h2>Getting started</h2>${schritte.map(([weg, emoji, name, wozu, fertig]) => fertig ? `<div class="zeile leise">${mitBild(kreis("✓", "fertig"), name)}</div>`
+    : `<a class="zeile" href="#${weg}">${mitBild(kreis(emoji), `<b>${name}</b><br><span class="leise klein">${wozu}</span>`)}<span class="wert">›</span></a>`).join("")}
+    <p class="chips oben"><button type="button" class="plus" data-tat="eingerichtet">Hide</button></p></section>`;
+}
+
+function laeuftHtml(e) {
+  const angaben = [e.staerke && `Severity ${e.staerke}`, ...e.mittel.map(m => `${m.name} at ${m.zeit.slice(11)}`)].filter(Boolean);
+  return `<a class="karte laeuft" href="#attacke/${e.id}"><h2>${istMigraene(e) ? "Migraine" : "Headache"} in progress</h2><p id="seit">${zeitraum(e)}</p>
+    ${angaben.length ? `<p class="leise">${sicher(angaben.join(" · "))}</p>` : ""}
+    <p class="mehr">${mitlesen ? "View" : minuten(daten.attacken, e, jetzt()) > 1440 ? "Already over? Add the end time" : "Add severity, medication and more"} ›</p></a>`;
+}
+
+/** Höchstens ein Hinweis auf einmal, der wichtigste zuerst. */
+function tippHtml(s, tag) {
+  const { einstellungen, attacken } = daten, monat = tag.slice(0, 7);
+  const mittel = [...mitteltage(attacken, daten.tage)].filter(t => t.startsWith(monat)).length;
+  const tipp = (text, link = "", taste = "") => `<section class="karte tipp"><p>${text}</p>${link || taste ? `<p class="chips oben">${link}${taste}</p>` : ""}</section>`;
+  if (einstellungen.verhuetung === "kombi" && !einstellungen.auraGelesen && attacken.some(e => ausGruppe(e.merkmale, "Aura").length))
+    return tipp(`You logged an aura with one of your attacks, and you use combined hormonal contraception. Specialists usually advise against this,
+      because the two together raise the risk of stroke. Please talk to your doctor about it soon. Don’t stop it on your own.`,
+      "", '<button type="button" data-tat="auraGelesen">Got it</button>');
+  if (mittel > MITTELTAGE)
+    return tipp(`You have already taken painkillers or migraine medication on ${mittel} days this month. On more than ${MITTELTAGE} days a month,
+      the medication itself can cause headaches. Please talk to your doctor about it.`);
+  if (s && !s.aktuell.ende && !s.aktuell.offen)
+    return tipp(`When did the period that started on ${langerTag(s.aktuell.beginn)} end? Knowing the end makes the forecast more accurate.`, `<a class="taste" href="#periode/${s.aktuell.id}">Add the end</a>`);
+  if (s && s.inTagen >= 0 && s.inTagen <= 7 && !s.aktuell.offen) {
+    const u = umPeriode(s);
+    if (u.urteil === "haeufung") return tipp(`Your period is expected ${s.inTagen ? `in ${tageText(s.inTagen)}` : "today"}.
+      Around its start you have had migraine in ${u.treffer} of ${u.zyklen.length} cycles so far.`);
+  }
+  const k = kopie(), zuletzt = [localStorage.getItem(GESICHERT), k.am && alsText(new Date(k.am))].filter(Boolean).sort().at(-1), eintraege = attacken.length + daten.perioden.length + Object.keys(daten.tage).length;
+  if (!beispiel && !(k.an && !k.offen) && eintraege >= 10 && (!zuletzt || tageBis(zuletzt.slice(0, 10), tag) > 30))
+    return tipp(`Your ${zuletzt ? "latest " : ""}entries are only on this iPhone. ${zuletzt ? `The last backup is from ${langerTag(zuletzt)}.` : "You have never backed them up."}`, "", '<button type="button" data-tat="sichern">Back up now</button>');
+  return "";
+}
+
+const migraenetage = () => new Set(Object.entries(nachTagen(daten.attacken, jetzt())).filter(([, liste]) => liste.some(istMigraene)).map(([tag]) => tag));
+/** Migräne um den Beginn der Periode, gerechnet mit allem, was eingetragen ist */
+const umPeriode = s => umDiePeriode(s.liste, migraenetage(), new Set(daten.attacken.filter(istMigraene).map(e => e.beginn.slice(0, 10))), seit(), heute());
+const zeigtFruchtbar = s => s?.eisprung && daten.einstellungen.fruchtbar !== false;
+
+function zyklusHtml(s, tag) {
+  const beginnt = `<button type="button" class="rosa" data-tat="periodeBeginnt" data-tag="${tag}">Period starts today</button>
+    <button type="button" data-tat="periodeBeginnt" data-tag="${tagPlus(tag, -1)}">Yesterday</button><a class="taste" href="#periode/neu">Earlier …</a>`;
+  if (!s) return mitlesen ? '<section class="karte"><h2>Cycle</h2><p>No period logged yet.</p></section>' : `<section class="karte"><h2>Cycle</h2>
+    <p>When did your last period start? Then you’ll see here where you are in your cycle, and Insights can compare cycle, migraine and band.</p>
+    <p class="chips oben">${beginnt}</p><p class="chips oben"><button type="button" class="plus" data-tat="zyklusAus">Don’t show the cycle</button></p></section>`;
+  if (s.tag > 60) return `<section class="karte"><h2>Cycle</h2><p>The last period you logged started on ${langerTag(s.aktuell.beginn)}, ${s.tag - 1} days ago.${zumEintragen(` Is one missing since then?</p><p class="chips oben">${beginnt}`)}</p></section>`;
+
+  const laeuftGerade = s.aktuell.offen, rest = s.dauer - s.tag;
+  const lage = zykluslage(s, tag)?.name, zeigen = zeigtFruchtbar(s) || !["fruchtbar", "eisprung"].includes(lage);
+  const mitte = laeuftGerade
+    ? ["Period", `Day ${s.tag}`, rest > 0 ? `usually ${tageText(rest)} to go` : "", ""]
+    : ["Cycle day", s.tag, s.inTagen > 0 ? `Period in ${tageText(s.inTagen)}` : s.inTagen === 0 ? "Period expected today" : `${tageText(-s.inTagen)} later than expected`,
+      s.inTagen > 0 && zeigen ? LAGEN[lage] : ""];
+  return `<section class="karte" aria-label="Cycle">
+    <div class="ring">${ringSvg(s, tag)}<div><span class="was leise">${mitte[0]}</span><span class="nr">${mitte[1]}</span><span class="was">${mitte[2]}</span><span class="unten leise">${mitte[3]}</span></div></div>
+    <p class="leise klein oben" style="text-align:center">${laeuftGerade ? "" : `Expected on ${langerTag(s.naechste)}${s.spanne > 1 ? `, give or take ${tageText(s.spanne)}` : ""}. `}${
+      s.geschaetzt ? `Estimated with ${s.laenge} days. From the second cycle on, your own cycles count.` : ""}</p>
+    ${zumEintragen(`<p class="chips oben" style="justify-content:center">${laeuftGerade
+      ? `<button type="button" class="rosa" data-tat="periodeEndet" data-tag="${tag}">Today is the last day</button>${s.tag > 1 ? `<button type="button" data-tat="periodeEndet" data-tag="${tagPlus(tag, -1)}">Yesterday was the last</button>` : ""}`
+      : beginnt}</p>`)}</section>`;
+}
+
+/** Der laufende Zyklus als Ring: Periode, fruchtbare Tage, heute und außen jeder Tag mit Migräne. */
+function ringSvg(s, tag) {
+  const n = Math.max(tageBis(s.aktuell.beginn, s.naechste), s.tag), M = 130, R = 100;
+  const punkt = (grad, r) => { const w = (grad - 90) * Math.PI / 180; return `${(M + r * Math.cos(w)).toFixed(1)} ${(M + r * Math.sin(w)).toFixed(1)}`; };
+  const bogen = (von, bis, farbe) => {  // Tage einschließlich, gezählt ab 1
+    const a = (von - 1) / n * 360 + 3, b = Math.max(a + .1, bis / n * 360 - 3);
+    return `<path d="M${punkt(a, R)}A${R} ${R} 0 ${b - a > 180 ? 1 : 0} 1 ${punkt(b, R)}" fill="none" stroke="${farbe}" stroke-width="16" stroke-linecap="round"/>`;
+  };
+  const nr = t => tageBis(s.aktuell.beginn, t) + 1, letzter = nr(s.aktuell.letzter), migraene = migraenetage();
+  const marken = tageVon(s.aktuell.beginn, tag).filter(t => migraene.has(t)).map(t => { const [x, y] = punkt((nr(t) - .5) / n * 360, R + 19).split(" "); return `<circle cx="${x}" cy="${y}" r="5" fill="var(--migraene)"/>`; });
+  const [hx, hy] = punkt((s.tag - .5) / n * 360, R).split(" ");
+  return `<svg viewBox="0 0 260 260" role="img" aria-label="Cycle day ${s.tag} of about ${n}${marken.length ? `, ${tageText(marken.length)} with migraine` : ""}">
+    <circle cx="${M}" cy="${M}" r="${R}" fill="none" stroke="var(--feld)" stroke-width="16"/>
+    ${s.aktuell.offen && s.dauer > letzter ? bogen(1, s.dauer, "var(--periode-flaeche)") : ""}${bogen(1, letzter, "var(--periode)")}
+    ${zeigtFruchtbar(s) && nr(s.fruchtbarVon) > letzter ? bogen(nr(s.fruchtbarVon), nr(s.eisprung), "var(--eisprung-flaeche)") + `<circle cx="${punkt((nr(s.eisprung) - .5) / n * 360, R).split(" ")[0]}" cy="${punkt((nr(s.eisprung) - .5) / n * 360, R).split(" ")[1]}" r="5" fill="var(--eisprung)"/>` : ""}
+    ${marken.join("")}<circle cx="${hx}" cy="${hy}" r="11" fill="var(--karte)" stroke="var(--text)" stroke-width="3.5"/></svg>`;
+}
+
+function migraeneHtml(tag) {
+  const letzte = daten.attacken.find(e => istMigraene(e) && !laeuft(daten.attacken, e)), monat = tag.slice(0, 7);
+  if (!daten.attacken.length) return mitlesen ? '<section class="karte"><h2>Migraine</h2><p>No attack logged yet.</p></section>' : `<section class="karte"><h2>Migraine</h2><p>Tap “Migraine starts now” below as soon as it begins. One tap is enough, you can add everything else later.</p>
+    <p class="mehr"><a href="#neu">Add an earlier attack ›</a></p></section>`;
+  const z = monatszahlen(monat, daten.attacken, jetzt(), daten.tage);
+  return `<section class="karte"><h2>Migraine in ${datum(tag, { month: "long" })}</h2><dl>
+      <div><dt>Migraine days</dt><dd>${z.migraene}</dd></div><div><dt>Days with medication</dt><dd>${z.mittel}</dd></div></dl>
+    ${letzte ? `<p class="leise oben">Last one ${vorTagen(tageBis(letzte.beginn.slice(0, 10), tag))}, ${kurzerTag(letzte.beginn)}</p>` : ""}
+    ${zumEintragen('<p class="mehr"><a href="#neu">Add an earlier attack ›</a></p>')}</section>`;
+}
+
+function befindenHtml(tag, s) {
+  const p = protokoll(tag), rest = [p.blutung && `bleeding: ${p.blutung}`, ...p.merkmale.filter(m => !woerterVon("Mood").includes(m)), ...new Set(p.mittel.map(m => m.name)), p.notiz && "note"].filter(Boolean);
+  const stimmung = !(daten.einstellungen.aus ?? []).includes("Mood");
+  if (mitlesen) return `<section class="karte"><h2>Logged today</h2>${tagesangaben(p, tag) || "<p>Nothing yet.</p>"}</section>`;
+  return `<section class="karte" data-tagebuch="${tag}"><h2>How are you today?</h2>${stimmung ? kacheln("merkmal", woerterVon("Mood"), w => p.merkmale.includes(w), TON.Mood) : ""}
+    ${rest.length ? `<p class="oben">Also: ${sicher(rest.join(", "))}</p>` : ""}
+    <p class="mehr"><a href="#tag/${tag}">Log ${s?.aktuell.offen ? "bleeding" : "symptoms"}, painkillers and more ›</a></p></section>`;
+}
+
+/** Die letzte Nacht im Vergleich zum Üblichen der letzten 30 Tage. */
+function bandHtml(tag) {
+  const letzter = Object.keys(verlauf).filter(t => t <= tag).sort().at(-1);
+  if (!letzter) return "";
+  const vorher = Object.keys(verlauf).filter(t => t < letzter && tageBis(t, letzter) <= 30);
+  const kaesten = ["schlaf_min", "ruhepuls", "hrv", "temperatur"].map(schluessel => {
+    const [, name, text, , , emoji] = WERTE.find(([k]) => k === schluessel), wert = verlauf[letzter][schluessel];
+    const ueblich = median(vorher.map(t => verlauf[t][schluessel]).filter(w => typeof w === "number"));
+    return typeof wert !== "number" ? "" : `<div><dt>${emojiVor(emoji)}${name}</dt><dd>${text(wert)}</dd>${vorher.length >= 7 && ueblich !== null ? `<p class="leise klein">usually ${text(ueblich)}</p>` : ""}</div>`;
+  }).join("");
+  if (!kaesten) return "";
+  return `<a class="karte" href="#werte"><h2>From the band · ${letzter === tag ? "last night" : kurzerTag(letzter)}</h2><dl class="raster">${kaesten}</dl><p class="mehr">See all readings ›</p></a>`;
+}
+
+// --- Kalender ----------------------------------------------------------------
+
+let geblaettert = null;  // ohne Blättern gilt der laufende Monat
+
+function kalenderAnsicht() {
+  const tag = heute(), monat = geblaettert ?? tag.slice(0, 7), tage = tageIm(monat), s = stand();
+  const belegt = nachTagen(daten.attacken, jetzt()), mittel = mitteltage(daten.attacken, daten.tage);
+  const anfang = [tag, seit(), ...daten.perioden.map(p => p.beginn), ...Object.keys(daten.tage), ...Object.keys(verlauf)].sort()[0].slice(0, 7);
+  const ende = s && s.tag <= 60 ? monatPlus(tag.slice(0, 7), 3) : tag.slice(0, 7);
+  const lage = t => s && s.tag <= 60 || t <= tag ? zykluslage(s, t) : null, blutet = t => lage(t)?.name === "periode";
+  const benutzt = new Set();
+
+  const zellen = tage.map(t => {
+    const l = lage(t), attacken = belegt[t] ?? [], schlimmste = [...attacken].sort((a, b) => istMigraene(b) - istMigraene(a) || (b.staerke ?? 0) - (a.staerke ?? 0))[0];
+    const klassen = [t === tag && "heute", t > tag && "spaeter", mittel.has(t) && "pille", daten.tage[t] && "notiert"], gesprochen = [langerTag(t)];
+    if (l?.name === "periode") {
+      klassen.push(l.vorhergesagt ? "erwartet" : "periode", !blutet(tagPlus(t, -1)) && "erster", !blutet(tagPlus(t, 1)) && "letzter");
+      gesprochen.push(l.vorhergesagt ? "period expected" : "period");
+      benutzt.add(l.vorhergesagt ? "erwartet" : "periode");
+    } else if (l && zeigtFruchtbar(s) && t >= s.aktuell.beginn && ["fruchtbar", "eisprung"].includes(l.name)) {
+      klassen.push(l.name); gesprochen.push(LAGEN[l.name]); benutzt.add("eisprung");
+    }
+    if (schlimmste) { gesprochen.push(`${istMigraene(schlimmste) ? "migraine" : "headache"}${schlimmste.staerke ? `, severity ${schlimmste.staerke}` : ""}`); benutzt.add(farbe(schlimmste)); }
+    if (mittel.has(t)) { gesprochen.push("medication"); benutzt.add("mittel"); }
+    if (daten.tage[t]) benutzt.add("notiert");
+    const inhalt = `<b class="${schlimmste ? farbe(schlimmste) : ""}">${Number(t.slice(8))}</b>`, klasse = klassen.filter(Boolean).join(" ");
+    return t > tag ? `<span class="${klasse}">${inhalt}</span>` : `<a href="#tag/${t}" class="${klasse}" aria-label="${gesprochen.join(", ")}">${inhalt}</a>`;
+  });
+  const leer = Array((mittag(tage[0]).getDay() + 6) % 7).fill(""), alle = [...leer, ...zellen];
+  const wochen = Array.from({ length: Math.ceil(alle.length / 7) }, (_, i) => alle.slice(i * 7, i * 7 + 7));
+  const legende = [["periode", '<i class="band"></i>Period'], ["erwartet", '<i class="erwartet"></i>expected'], ["eisprung", '<i class="eisprung"></i>fertile, estimated'],
+    ["leicht", '<i class="leicht"></i>Migraine mild'], ["maessig", '<i class="maessig"></i>moderate'], ["stark", '<i class="stark"></i>severe'], ["offen", '<i class="offen"></i>no severity'],
+    ["kopfschmerz", '<i class="kopfschmerz"></i>Headache'], ["mittel", '<i class="punkt"></i>in the circle: medication'], ["notiert", '<i class="punkt"></i>at the top: diary']];
+  // „moderate“ und „severe“ allein versteht niemand: Das erste Wort der Reihe sagt, worum es geht.
+  const ersteStufe = ["leicht", "maessig", "stark"].find(n => benutzt.has(n));
+
+  const z = monatszahlen(monat, daten.attacken, jetzt(), daten.tage), aufgezeichnet = monat >= seit().slice(0, 7) && monat <= tag.slice(0, 7);
+  const perioden = s?.liste.filter(p => tageIm(monat).some(t => p.beginn <= t && t <= p.letzter)).reverse() ?? [];
+  const attacken = daten.attacken.filter(e => tage.some(t => belegt[t]?.includes(e)));
+  const liste = [...attacken.map(e => [e.beginn, attackenZeile(e)]), ...perioden.map(p => [p.beginn, periodenZeile(p)])].sort((a, b) => a[0] < b[0] ? 1 : -1);
+
+  return `<h1>Calendar</h1>${hinweisHtml()}<section class="karte">
+      <div class="monat">
+        <button type="button" data-tat="blaettern" data-um="-1" aria-label="Previous month" ${monat <= anfang ? "disabled" : ""}>‹</button>
+        <h2>${monatsname(monat)}</h2>
+        <button type="button" data-tat="blaettern" data-um="1" aria-label="Next month" ${monat >= ende ? "disabled" : ""}>›</button>
+      </div>
+      <table class="kalender"><thead><tr>${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(t => `<th scope="col">${t}</th>`).join("")}</tr></thead>
+        <tbody>${wochen.map(w => `<tr>${w.map(zelle => `<td>${zelle}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <p class="legende">${legende.filter(([name]) => benutzt.has(name)).map(([name, html]) => `<span>${name === ersteStufe ? html.replace(/<\/i>(Migraine )?/, "</i>Migraine ") : html}</span>`).join("")}</p>
+      <p class="leise klein oben">${mitlesen ? "Tap a day to see what was logged." : "Tap a day to log or change something."}</p>
+    </section>
+    <section class="karte"><h2>${monatsname(monat)}</h2>${!aufgezeichnet && !attacken.length && !z.mittel ? "" : `<dl><div><dt>Migraine days</dt><dd>${z.migraene}</dd></div>
+        ${z.kopfschmerz > z.migraene ? `<div><dt>Headache days</dt><dd>${z.kopfschmerz}</dd></div>` : ""}<div><dt>Days with medication</dt><dd>${z.mittel}</dd></div></dl>
+        ${z.mittel ? `<p class="klein oben ${z.mittel > MITTELTAGE ? "warnung" : "leise"}">${z.mittel > MITTELTAGE
+          ? `That is more than ${MITTELTAGE} days. Taken this often, the medication itself can cause headaches. Please talk to your doctor about it.`
+          : `Rule of thumb: painkillers and migraine medication on no more than ${MITTELTAGE} days a month.`}</p>` : ""}`}
+      <div class="oben">${liste.map(([, html]) => html).join("") || '<p class="leise">No attack and no period logged.</p>'}</div>
+      ${zumEintragen(`<p class="chips oben"><a class="taste" href="#neu">Add an attack</a>${daten.einstellungen.zyklusAus ? "" : '<a class="taste" href="#periode/neu">Add a period</a>'}</p>`)}</section>`;
+}
+
+// --- Eingaben ----------------------------------------------------------------
+
+const zurueckHtml = '<a class="zurueck" href="#" data-tat="fertig">‹ Back</a>';
+const zeitfeld = (id, name, wert, art = "datetime-local", pflicht = false) =>
+  `<label class="feld"><span>${name}</span><input type="${art}" id="${id}" value="${wert}" ${pflicht ? "required" : ""}></label>`;
+
+function zeitfehler(beginn, ende) {
+  if (!beginn) return "The start is missing.";
+  if (beginn > jetzt() || ende > jetzt()) return "That is in the future.";
+  if (ende && ende < beginn) return "The end is before the start.";
+  return "";
+}
+
+// Nur zum Lesen: was eingetragen ist, ohne Felder und Tasten
+
+const angaben = paare => { const zeilen = paare.filter(([, wert]) => wert); return zeilen.length ? `<dl class="angaben">${zeilen.map(([name, wert]) => `<div><dt>${name}</dt><dd>${sicher(wert)}</dd></div>`).join("")}</dl>` : ""; };
+/** Alle Merkmale nach Gruppen, als Bilder. Eigene Begriffe, die es in der Auswahl nicht mehr gibt, stehen am Ende. */
+const nachGruppen = (gruppen, merkmale) => [...Object.keys(gruppen).map(gruppe => [gruppe, ausGruppe(merkmale, gruppe)]),
+  ["Other", merkmale.filter(m => !Object.keys(gruppen).some(gruppe => woerterVon(gruppe).includes(m)))]].filter(([, woerter]) => woerter.length)
+  .map(([gruppe, woerter]) => `<h3>${gruppe}</h3>${bildreihe(woerter, TON[gruppe])}`).join("");
+const mittelText = (m, tag) => `${m.name}, ${m.zeit.slice(0, 10) === tag ? "" : `${kurzerTag(m.zeit)}, `}${m.zeit.slice(11)}${m.wirkung ? `, worked ${m.wirkung}` : ""}`;
+const mittelZeilen = (mittel, tag) => mittel.map(m => ["Medication", mittelText(m, tag)]);
+const tagesangaben = (p, tag) => (!daten.einstellungen.zyklusAus && p.blutung ? `<h3>Bleeding</h3>${bildreihe([p.blutung], "rosa")}` : "")
+  + nachGruppen(TAGESGRUPPEN, p.merkmale) + angaben([...mittelZeilen(p.mittel, tag), ["Note", p.notiz]]);
+
+const attackeLesen = e => `${zurueckHtml}<h1 class="klein" id="titel"></h1><p class="leise" id="seit"></p>
+  <section class="karte">${angaben([["Severity", e.staerke && `${e.staerke} of 10`], ["Limited you", e.einschraenkung], ...mittelZeilen(e.mittel, e.beginn.slice(0, 10)), ["Note", e.notiz]])
+    + nachGruppen(GRUPPEN, e.merkmale) || "<p>Nothing else was logged.</p>"}</section>`;
+
+// Eine Attacke
+
+const neuAnsicht = tag => `${zurueckHtml}<h1 class="klein">Earlier attack</h1>
+  <section class="karte">${zeitfeld("beginn", "Start", tag ? `${tag}T12:00` : "", "datetime-local", true)}${zeitfeld("ende", "End", tag ? `${tag}T18:00` : "", "datetime-local", true)}
+    <p id="zeitfehler" class="warnung" role="alert"></p></section>
+  <p class="hinweis">A rough time is fine.${tag ? " The times are only a suggestion." : ""}</p>`;
+
+function attackeAnsicht(e) {
+  if (mitlesen) return attackeLesen(e);
+  const offen = laeuft(daten.attacken, e);
+  const auf = gruppe => ausGruppe(e.merkmale, gruppe).length ? "open" : "";
+  const zusammen = gruppe => `<details ${auf(gruppe)}><summary>${gruppe}</summary>${gruppeHtml(gruppe, e.merkmale)}</details>`;
+  return `${zurueckHtml}<h1 class="klein" id="titel"></h1><p class="leise" id="seit"></p>
+    <section class="karte">${zeitfeld("beginn", "Start", e.beginn, "datetime-local", true)}${zeitfeld("ende", "End", e.ende)}
+      ${offen ? '<p class="leise klein" id="endehinweis">Leave the end empty while it is still going on.</p>' : ""}<p id="zeitfehler" class="warnung" role="alert"></p></section>
+    <section class="karte"><h2>Severity at its worst</h2>
+      <div class="staerke">${Array.from({ length: 10 }, (_, i) => `<button type="button" data-tat="staerke" data-wort="${i + 1}" aria-pressed="${e.staerke === i + 1}">${i + 1}</button>`).join("")}</div>
+      <p class="enden leise klein"><span><span aria-hidden="true">🙂</span> mild</span><span>worst pain <span aria-hidden="true">😫</span></span></p>
+      <h3>How much did it limit you?</h3>${chips("einschraenkung", mitEmoji(EINSCHRAENKUNG), w => e.einschraenkung === w)}</section>
+    <section class="karte" id="mittel">${mittelHtml()}</section>
+    <section class="karte">${["Pain", "Where", "Symptoms", "Aura"].map(gruppe => `<h3>${gruppe}</h3>${gruppeHtml(gruppe, e.merkmale)}`).join("")}</section>
+    <section class="karte"><h2>Possible trigger</h2>${gruppeHtml("Possible trigger", e.merkmale)}</section>
+    <section class="karte">${["Early signs", "What helped"].map(zusammen).join("")}</section>
+    <section class="karte"><h2><label for="notiz">Note</label></h2><textarea id="notiz" rows="3" maxlength="500">${sicher(e.notiz)}</textarea>
+      <h3>Was it migraine?</h3>${chips("art", [["", "migraine"], ["Kopfschmerz", "another headache"]], w => (e.art ?? "") === w)}</section>
+    <p class="hinweis">Everything is optional. Each tap is saved right away, and you can change it later.</p>
+    <button type="button" class="loeschen" data-tat="attackeLoeschen">Delete entry</button>`;
+}
+
+/** Medikamente gehören zu der Attacke, die gerade offen ist, oder ohne Attacke zu einem Tag. Beide Seiten benutzen dieselben Felder. */
+function mittelOrt() {
+  const e = gewaehlteAttacke(), [, tag] = weg();
+  return e ? { mittel: e.mittel, jetzt: laeuft(daten.attacken, e) ? jetzt() : e.beginn, sichern: mittel => attackeAendern(e.id, { mittel }) }
+    : { mittel: protokoll(tag).mittel, tag, jetzt: tag === heute() ? jetzt() : `${tag}T12:00`, sichern: mittel => tagAendern(tag, { mittel }) };
+}
+
+function mittelHtml() {
+  const { mittel, tag } = mittelOrt(), zuletzt = [...daten.attacken, ...Object.values(daten.tage)].flatMap(e => e.mittel ?? []).sort((a, b) => a.zeit < b.zeit ? 1 : -1);
+  const bekannt = [...new Set(zuletzt.map(m => m.name))].slice(0, 6);
+  return `<h2>${tag ? "Painkillers" : "Medication"}</h2>${tag ? '<p class="leise klein" style="margin:-.4rem 0 .7rem">For cramps, for example. What you take for an attack belongs in that attack.</p>' : ""}${mittel.map((m, i) => `
+    <div class="einnahme" data-nr="${i}">
+      <div class="feld"><b>${sicher(m.name)}</b><button type="button" class="weg" data-tat="mittelWeg" aria-label="Remove ${sicher(m.name)}">×</button></div>
+      <label class="feld"><span>Time</span><input type="${tag ? "time" : "datetime-local"}" class="mittelzeit" value="${tag ? m.zeit.slice(11) : m.zeit}"></label>
+      <div class="feld"><span>It worked</span>${chips("wirkung", mitEmoji(WIRKUNGEN), w => m.wirkung === w)}</div>
+    </div>`).join("")}
+    ${bekannt.length ? `<div class="chips">${bekannt.map(name => `<button type="button" data-tat="mittelDazu" data-wort="${sicher(name)}">+ ${sicher(name)}</button>`).join("")}</div>` : ""}
+    <form class="neu" id="neuesMittel"><input name="name" placeholder="e.g. ibuprofen 400 mg" aria-label="Name and dose" autocomplete="off" enterkeyhint="done" maxlength="60"><button>Add</button></form>`;
+}
+
+// Eine Periode
+
+const periodeNeuAnsicht = () => `${zurueckHtml}<h1 class="klein">Earlier period</h1>
+  <section class="karte">${zeitfeld("beginn", "First day", "", "date", true)}${zeitfeld("ende", "Last day", "", "date")}<p id="zeitfehler" class="warnung" role="alert"></p></section>
+  <p class="hinweis">The first day matters most. You can leave out the last one. Feel free to add several earlier periods, then the forecast gets accurate sooner.</p>`;
+
+function periodeAnsicht(p) {
+  const q = periodenliste(daten.perioden, heute(), uebliche()).find(x => x.id === p.id);
+  return `${zurueckHtml}<h1 class="klein">Period from ${langerTag(p.beginn)}</h1><p class="leise">${[q.offen ? "ongoing" : q.dauer && tageText(q.dauer), q.laenge && `cycle ${tageText(q.laenge)}`].filter(Boolean).join(" · ")}</p>
+    ${mitlesen ? `<section class="karte">${angaben([["First day", kurzerTag(p.beginn)], ["Last day", p.ende && kurzerTag(p.ende)], ["Forecast", p.ausgeblendet && "This cycle is not counted"]])}</section>` : `<section class="karte">${zeitfeld("beginn", "First day", p.beginn, "date", true)}${zeitfeld("ende", "Last day", p.ende, "date")}
+      ${p.ende ? "" : '<p class="leise klein" id="endehinweis">Leave the last day empty while it is still going on.</p>'}<p id="zeitfehler" class="warnung" role="alert"></p></section>`}
+    <section class="karte"><h2>Day by day</h2>${tageVon(p.beginn, q.letzter).slice(0, 14).map((t, i) => `<a class="zeile" href="#tag/${t}"><span>Day ${i + 1}, ${kurzerTag(t)}</span>
+      <span class="wert leise">${sicher([daten.tage[t]?.blutung, ...ausGruppe(daten.tage[t]?.merkmale ?? [], "Body")].filter(Boolean).join(", ")) || (mitlesen ? "" : "add")} ›</span></a>`).join("")}</section>
+    ${zumEintragen(`<section class="karte"><label class="schalter"><span>Don’t count this cycle<br><span class="leise klein">For example after an illness or when coming off the pill</span></span>
+      <input type="checkbox" data-schalter="ausgeblendet" ${p.ausgeblendet ? "checked" : ""}></label></section>
+    <button type="button" class="loeschen" data-tat="periodeLoeschen">Delete entry</button>`)}`;
+}
+
+function periodenfehler(beginn, ende, id) {
+  const fehler = zeitfehler(beginn, ende);
+  if (fehler) return fehler;
+  if (ende && tageBis(beginn, ende) > 20) return "That is more than three weeks. Are the days right?";
+  // Zwei Perioden beginnen nie so dicht hintereinander. Dann ist wohl dieselbe gemeint.
+  const nahe = periodenliste(daten.perioden.filter(p => p.id !== id), heute(), uebliche())
+    .find(p => Math.abs(tageBis(p.beginn, beginn)) < 10 || (p.beginn <= (ende || beginn) && beginn <= p.letzter));
+  return nahe ? `There is already a period from ${langerTag(nahe.beginn)}. Please change that one in the calendar.` : "";
+}
+
+// Ein Tag
+
+function tagAnsicht(tag) {
+  const p = protokoll(tag), s = stand(), lage = zykluslage(s, tag), blutet = lage?.name === "periode" && !lage.vorhergesagt;
+  const attacken = nachTagen(daten.attacken, jetzt())[tag] ?? [], an = gruppe => !(daten.einstellungen.aus ?? []).includes(gruppe), istHeute = tag === heute();
+  const gruppeKarte = gruppe => `<section class="karte"><h2>${gruppe}</h2>${gruppeHtml(gruppe, p.merkmale)}</section>`;
+  const band = messwerte()[tag], werte = band ? WERTE.filter(([k]) => typeof band[k] === "number") : [];
+  const text = lage && (lage.tag <= 60 || blutet) ? `${blutet ? `Day ${lage.tag} of your period` : `Cycle day ${lage.tag}`}${!blutet && (zeigtFruchtbar(s) || !["fruchtbar", "eisprung"].includes(lage.name)) ? ` · ${LAGEN[lage.name]}` : ""}` : "";
+  return `${zurueckHtml}
+    <div class="monat"><button type="button" data-tat="tagWechseln" data-tag="${tagPlus(tag, -1)}" aria-label="Previous day">‹</button>
+      <h1 class="klein">${istHeute ? "Today" : kurzerTag(tag)}</h1>
+      <button type="button" data-tat="tagWechseln" data-tag="${tagPlus(tag, 1)}" aria-label="Next day" ${istHeute ? "disabled" : ""}>›</button></div>
+    <p class="leise" style="text-align:center">${text}</p>
+    ${attacken.length ? `<section class="karte"><h2>Attacks</h2>${attacken.map(attackenZeile).join("")}</section>` : ""}
+    ${mitlesen ? `<section class="karte"><h2>Logged</h2>${tagesangaben(p, tag) || "<p>Nothing on this day.</p>"}</section>` : `<div data-tagebuch="${tag}">
+    ${daten.einstellungen.zyklusAus ? "" : `<section class="karte"><h2>Bleeding</h2>${kacheln("blutung", blutet ? ["none", ...BLUTUNG] : BLUTUNG, w => p.blutung === w, "rosa blutung")}
+      ${blutet ? `<p class="mehr"><a href="#periode/${s.liste.find(q => q.beginn <= tag && tag <= q.letzter).id}">Change the dates of this period ›</a></p>` : ""}</section>`}
+    ${an("Body") ? gruppeKarte("Body") : ""}<section class="karte" id="mittel">${mittelHtml()}</section>${["Mood", "Your day"].filter(an).map(gruppeKarte).join("")}
+    ${an("More") ? `<section class="karte"><details ${ausGruppe(p.merkmale, "More").length ? "open" : ""}><summary>More</summary>${gruppeHtml("More", p.merkmale)}</details></section>` : ""}
+    <section class="karte"><h2><label for="notiz">Note</label></h2><textarea id="notiz" rows="3" maxlength="500">${sicher(p.notiz)}</textarea></section>
+    </div>`}
+    ${werte.length ? `<section class="karte"><details><summary>Readings</summary><dl>${werte.map(([k, name, form, , , emoji]) => `<div><dt>${emojiVor(emoji)}${name}</dt><dd>${form(band[k])}</dd></div>`).join("")}</dl>
+      ${verlauf[tag] ? `<p class="mehr"><a href="tag.html#${tag}">Every reading of the day ›</a></p>` : ""}</details></section>` : ""}
+    ${istHeute || mitlesen ? "" : `<p class="chips oben" style="justify-content:center"><a class="taste" href="#neu/${tag}">Add an attack on this day</a></p>`}`;
+}
+
+// --- Auswertung --------------------------------------------------------------
+
+// [Schlüssel in verlauf.json oder Wetter, Name, Darstellung, zählt zum Tag des Beginns statt zum Vortag, Farbe, Emoji]
+// Zum Tag des Beginns zählt, was in der Nacht davor gemessen wurde. Den Ruhepuls rechnet Google aus dem ganzen Tag. Am Tag des
+// Beginns steckt die Attacke selbst mit darin, also gilt der Vortag. Für die Nacht davor gibt es den Puls im Schlaf.
+const WERTE = [
+  ["schlaf_min", "Sleep", dauer, true, "schlaf", "😴"],
+  ["schlaf_tief", "Deep sleep", dauer, true, "schlaf", "🌙"],
+  ["schlaf_rem", "REM sleep", dauer, true, "schlaf", "💭"],
+  ["schlaf_wach", "Time awake at night", dauer, true, "schlaf", "👀"],
+  ["ruhepuls", "Resting heart rate", w => `${zahlText(w)} bpm`, false, "herz", "❤️"],
+  ["puls_schlaf", "Heart rate asleep", w => `${zahlText(w)} bpm`, true, "herz", "💗"],
+  ["hrv", "HRV", w => `${zahlText(w)} ms`, true, "herz", "💓"],
+  ["temperatur", "Skin temperature", w => `${zahlText(w, 2)} °C`, true, "herz", "🌡️"],
+  ["atmung", "Breathing rate", w => `${zahlText(w, 1)}/min`, true, "schlaf", "🌬️"],
+  ["sauerstoff", "Blood oxygen", w => `${zahlText(w, 1)}%`, true, "schlaf", "🫁"],
+  ["schritte", "Steps", w => zahlText(w), false, "bewegung", "👟"],
+  ["kalorien_aktiv", "Active calories", w => `${zahlText(w)} kcal`, false, "bewegung", "🔥"],
+  ["zonenminuten", "Zone minutes", w => `${zahlText(w)} min`, false, "bewegung", "⏱️"],
+  ["sitzen_min", "Sitting time", dauer, false, "bewegung", "🪑"],
+  ["druck", "Air pressure", w => `${Math.round(w)} hPa`, true, "wetter", "🌦️"],
+  ["druck_wechsel", "Air pressure vs. day before", w => `${mitVorzeichen(w)} hPa`, true, "wetter", "🌦️"],
+  ["aussen", "Outdoor temperature", w => `${zahlText(w, 1)} °C`, true, "wetter", "☀️"],
+  ["aussen_wechsel", "Outdoor temperature vs. day before", w => `${mitVorzeichen(w)} °C`, true, "wetter", "☀️"],
+  ["feuchte", "Humidity", w => `${zahlText(w)}%`, true, "wetter", "💦"],
+];
+const messzeichen = schluessel => WERTE.find(([k]) => k === schluessel)[5];
+const istWetter = ([, , , , farbe]) => farbe === "wetter";
+
+const WICHTIG = ["schlaf_min", "ruhepuls", "hrv", "temperatur", "schritte", "druck", "druck_wechsel"];
+/** „shorter sleep“, aber „lower heart rate“ und „fewer steps“ */
+const richtung = z => (/^schlaf|^sitzen/.test(z.schluessel) ? ["longer", "shorter"] : /^(schritte|kalorien|zonen)/.test(z.schluessel) ? ["more", "fewer"] : ["higher", "lower"])[z.hoeher >= z.niedriger ? 0 : 1];
+/** Mitten im Satz klein, außer bei Abkürzungen wie HRV und REM */
+const klein = name => /^[A-Z]{2}/.test(name) ? name : name[0].toLowerCase() + name.slice(1);
+const gross = text => text[0].toUpperCase() + text.slice(1);
+
+let bereich = "zusammen", vergleichsart = "migraene", berichtsmonate = 3;
+const wahl = { schluessel: "schlaf_min", spanne: 90 };
+
+function auswertungAnsicht() {
+  const teile = { zusammen: zusammenHtml, migraene: migraeneTeilHtml, zyklus: zyklusTeilHtml };
+  return `<h1>Insights</h1>${hinweisHtml()}
+    <div class="reiter">${[["zusammen", "Combined"], ["migraene", "Migraine"], ["zyklus", "Cycle"]].map(([wert, name]) =>
+      `<button type="button" data-tat="bereich" data-wort="${wert}" aria-pressed="${bereich === wert}">${name}</button>`).join("")}</div>
+    ${teile[bereich]()}${berichtHtml()}
+    ${beispiel ? "" : `<p class="hinweis">Everything is calculated on this device only. Things that happen together are not always cause and effect. Bring anything striking to your doctor.</p>
+      ${zumEintragen('<p class="chips" style="margin:.75rem 1rem 0"><button type="button" class="plus" data-tat="beispielAn">See a sample</button></p>')}`}`;
+}
+
+// Zyklus, Migräne und Band zusammen
+
+/** Das Ergebnis in Sätzen. Aufgenommen wird nur, was durch Zufall in weniger als 1 von 100 Fällen so aussähe, bei der Periode in etwa 2. */
+function funde(s, tag) {
+  const liste = [], u = s && umPeriode(s);
+  if (u?.urteil === "haeufung") liste.push([kreis("🩸"), `<b>Migraine often comes with your period:</b> around the start in ${u.treffer} of ${u.zyklen.length} cycles. On those days it is ${zahlText(Math.min(99, u.innen.migraene / u.innen.tage / Math.max(u.aussen.migraene / u.aussen.tage, .001)))} times as common as on others.`]);
+  const satz = (z, was) => `${z.form(z.wert)} instead of ${z.form(z.ueblich)}, in ${Math.max(z.hoeher, z.niedriger)} of ${z.n} ${was}`;
+  // Schlaf und Puls stammen aus der Nacht davor, das Wetter vom Tag selbst.
+  const titel = z => !istWetter(WERTE.find(([k]) => k === z.schluessel)) ? `${gross(richtung(z))} ${klein(z.name)} before migraine`
+    : z.schluessel.endsWith("_wechsel") ? `${z.name.replace(" vs. day before", "")} tended to ${z.hoeher > z.niedriger ? "rise" : "fall"} on the day of the migraine` : `${gross(richtung(z))} ${klein(z.name)} on the day of the migraine`;
+  for (const z of vergleichszeilen(s, tag, "migraene").filter(z => z.faellt)) liste.push([kreis(messzeichen(z.schluessel)), `<b>${titel(z)}:</b> ${satz(z, "cases")}.`]);
+  for (const m of merkmalreihen().filter(m => m.faellt)) liste.push([bild(m.wort), `<b>Migraine ${m.mehr ? "more" : "less"} often after “${sicher(m.wort)}”:</b> it started the next day in ${anteil(m.mit)} of cases instead of ${anteil(m.ohne)}.`]);
+  if (s) for (const z of vergleichszeilen(s, tag, "periode").filter(z => z.faellt)) liste.push([kreis(messzeichen(z.schluessel)), `<b>${gross(richtung(z))} ${klein(z.name)} before your period:</b> ${satz(z, "cycles")}.`]);
+  return liste;
+}
+
+function fundeHtml(s, tag) {
+  const liste = funde(s, tag), n = daten.attacken.filter(istMigraene).length, baender = Object.keys(verlauf).length, z = s?.liste.length ?? 0;
+  const zeile = ([davor, html]) => `<li>${mitBild(davor, html)}</li>`;
+  if (liste.length) return `<section class="karte"><h2>What stands out</h2><ul class="funde">${liste.slice(0, 5).map(zeile).join("")}</ul>
+    ${liste.length > 5 ? `<details><summary>${liste.length - 5} more</summary><ul class="funde">${liste.slice(5).map(zeile).join("")}</ul></details>` : ""}</section>`;
+  const fehlt = [n < 3 && mehrzahl(3 - n, "attack"), !daten.einstellungen.zyklusAus && z < 3 && mehrzahl(3 - z, "period")].filter(Boolean);
+  return `<section class="karte"><h2>What stands out</h2><p>${fehlt.length ? `Too early for conclusions. The first comparisons need another ${fehlt.join(" and ")}.` : "Nothing so far that goes beyond chance. The picture gets clearer every month."}</p>
+    <p class="leise klein oben">Logged so far: ${mehrzahl(n, "attack")}, ${mehrzahl(z, "period")} and ${tageText(baender)} from the band. The more past periods and attacks you add, the sooner this works.</p></section>`;
+}
+
+function zusammenHtml() {
+  const s = stand(), tag = heute();
+  return `${fundeHtml(s, tag)}${periodenfensterHtml(s, tag)}${verlaufHtml()}${vergleichHtml(s, tag)}${protokollHtml()}`;
+}
+
+const anteil = z => z.tage ? `${zahlText(z.migraene / z.tage * 100)}%` : "–";
+
+function periodenfensterHtml(s, tag) {
+  if (daten.einstellungen.zyklusAus) return "";
+  const titel = "<h2>Migraine around your period</h2>";
+  if (!s) return `<section class="karte">${titel}<p>This still needs your cycle. Add the start of your last periods under “Today”.</p></section>`;
+  const u = umPeriode(s);
+  const urteil = {
+    frueh: `This needs three periods with migraine records. ${["There are none yet", "There is one so far", "There are two so far"][u.zyklen.length]}.`,
+    haeufung: `<b>Your migraine clusters around the start of your period</b>, in ${u.treffer} of ${u.zyklen.length} cycles. This fits the picture of menstrual migraine. Only a doctor can judge that, and there are specific treatments for it. Take the report with you.`,
+    ueberall: `In ${u.treffer} of ${u.zyklen.length} cycles there was migraine at the start of the period. But it is almost as common on the other days, so this may be chance.`,
+    unklar: `In ${u.treffer} of ${u.zyklen.length} cycles there was migraine at the start of the period, more often than on other days. With so few attacks that can still be chance. Every further cycle makes it clearer.`,
+    keine: `No link to see so far: in ${u.treffer} of ${u.zyklen.length} cycles there was migraine at the start of the period.`,
+  }[u.urteil];
+  return `<section class="karte">${titel}<p>${urteil}</p>
+    ${u.innen.tage ? `<dl class="oben"><div><dt>Around the start</dt><dd>${anteil(u.innen)}</dd><p class="leise klein">${u.innen.migraene} of ${tageText(u.innen.tage)}</p></div>
+      <div><dt>Other days</dt><dd>${anteil(u.aussen)}</dd><p class="leise klein">${u.aussen.migraene} of ${tageText(u.aussen.tage)}</p></div></dl>` : ""}
+    <div class="diagramm oben" id="streifen"></div>
+    <p class="leise klein oben">Each row is one period, from two weeks before to two weeks after. The light band runs from two days before to the third day of the period. Doctors look at this window too.${seit() < (daten.einstellungen.seit ?? seit())
+      ? ` Counted from ${langerTag(seit())}, your oldest attack. What you added for the time before ${langerTag(daten.einstellungen.seit)} may have gaps. The time after that is reliable.` : ""}</p></section>`;
+}
+
+/** Perioden untereinander, alle am ersten Tag ausgerichtet. Eine Häufung wird so als senkrechte Reihe sichtbar. */
+function zeichneStreifen(ziel) {
+  const s = stand();
+  if (!s) return;
+  const zeilen = [...s.liste].reverse().slice(0, 10), belegt = nachTagen(daten.attacken, jetzt()), ab = seit(), bis = heute();
+  const breite = ziel.clientWidth, links = 52, spalte = (breite - links) / 28, H = 22, hoehe = zeilen.length * H + 20, x = n => links + (n + 14) * spalte;
+  const inhalt = zeilen.map((p, i) => {
+    const mitte = i * H + H / 2;
+    const punkte = Array.from({ length: 28 }, (_, k) => k - 14).map(n => {
+      const t = tagPlus(p.beginn, n), attacken = belegt[t]?.filter(istMigraene) ?? [], cx = (x(n) + spalte / 2).toFixed(1);
+      if (attacken.length) return `<circle cx="${cx}" cy="${mitte}" r="${Math.min(5, spalte / 2 - .4).toFixed(1)}" fill="var(--${{ offen: "maessig" }[stufe(Math.max(...attacken.map(e => e.staerke ?? 0)))] ?? stufe(Math.max(...attacken.map(e => e.staerke ?? 0)))})"/>`;
+      return t < ab || t > bis ? "" : `<circle cx="${cx}" cy="${mitte}" r="1.3" fill="var(--leise)" opacity=".55"/>`;
+    }).join("");
+    const blutung = Math.min(14, tageBis(p.beginn, p.letzter) + 1);
+    return `<text x="0" y="${mitte + 4}">${datum(p.beginn, { day: "numeric", month: "short" })}</text>
+      <rect x="${x(0) + 1}" y="${mitte + 7}" width="${blutung * spalte - 2}" height="3" rx="1.5" fill="var(--periode)"/>${punkte}`;
+  }).join("");
+  ziel.innerHTML = `<svg viewBox="0 0 ${breite} ${hoehe}" height="${hoehe}" width="${breite}" role="img" aria-label="Migraine days of the last ${zeilen.length} cycles, lined up on the first day of the period">
+    <rect x="${x(-2)}" y="0" width="${5 * spalte}" height="${zeilen.length * H}" rx="6" fill="var(--feld)"/>${inhalt}
+    <text x="${x(-14)}" y="${hoehe - 3}">2 weeks before</text><text x="${x(0) + spalte / 2}" y="${hoehe - 3}" text-anchor="middle">start</text><text x="${breite}" y="${hoehe - 3}" text-anchor="end">after</text></svg>`;
+}
+
+const bandFehlt = () => `<p class="leise">This needs readings from the band. ${zuhause() ? "They arrive as soon as the app has had a connection at home again." : "Connect the app to the server at home under “Readings”."}</p>`;
+
+function verlaufHtml() {
+  const alle = Object.values(messwerte()), vorhanden = WERTE.filter(([k]) => alle.some(w => typeof w[k] === "number"));
+  if (!vorhanden.length) return `<section class="karte"><h2>Everything on one timeline</h2>${bandFehlt()}</section>`;
+  if (!vorhanden.some(([k]) => k === wahl.schluessel)) wahl.schluessel = vorhanden[0][0];
+  const auswahl = wichtig => chips("messwert", vorhanden.filter(([k]) => WICHTIG.includes(k) === wichtig).map(([k, name, , , , emoji]) => [k, name, emoji]), w => w === wahl.schluessel);
+  return `<section class="karte"><h2>Everything on one timeline</h2><output class="ablesen" id="ablesen"></output><div class="diagramm" id="verlauf"></div>
+    <div class="oben">${chips("spanne", [["30", "30 days"], ["90", "3 months"], ["365", "1 year"]], w => Number(w) === wahl.spanne)}</div>
+    <div class="oben">${auswahl(true)}</div>
+    ${vorhanden.some(([k]) => !WICHTIG.includes(k)) ? `<details ${WICHTIG.includes(wahl.schluessel) ? "" : "open"}><summary>More readings</summary>${auswahl(false)}</details>` : ""}</section>`;
+}
+
+function zeichneVerlauf(ziel) {
+  const [schluessel, name, form, , farbe] = WERTE.find(([k]) => k === wahl.schluessel), s = stand(), reihe = messwerte();
+  const tage = tageVon(tagPlus(heute(), 1 - wahl.spanne), heute()), belegt = nachTagen(daten.attacken, jetzt());
+  const punkte = tage.map((t, i) => [i, reihe[t]?.[schluessel]]).filter(([, w]) => typeof w === "number"), werte = punkte.map(([, w]) => w);
+  const min = Math.min(...werte), max = Math.max(...werte), schild = w => form(w).replace(/(h\u00a0\d+)\u00a0min$/, "$1"), stufen = max > min ? [max, (max + min) / 2, min] : werte.slice(0, 1);
+  const breite = ziel.clientWidth, rechts = Math.max(58, ...stufen.map(w => 10 + 6.7 * schild(w).length)), innen = breite - rechts, H = 140, M = H + 24, P = M + 22, hoehe = P + 26, x = i => (i + .5) / tage.length * innen, spalte = innen / tage.length;
+  const luft = (max - min) * .1 || 1, y = w => 8 + (max + luft - w) / (max - min + 2 * luft) * (H - 16);
+  let pfad = "";
+  punkte.forEach(([i, w], n) => { pfad += `${n && i - punkte[n - 1][0] <= 2 ? "L" : "M"}${x(i).toFixed(1)} ${y(w).toFixed(1)}`; });
+  const marken = tage.map((t, i) => {
+    const attacken = belegt[t]?.filter(istMigraene) ?? [], lage = s && zykluslage(s, t);
+    return (attacken.length ? `<rect x="${(x(i) - Math.max(1.5, spalte / 2 - .5)).toFixed(1)}" y="${M - 7}" width="${Math.max(3, spalte - 1).toFixed(1)}" height="14" rx="2" fill="var(--maessig)"/>` : "")
+      + (lage?.name === "periode" ? `<rect x="${(x(i) - spalte / 2).toFixed(1)}" y="${P - 4}" width="${(spalte + .3).toFixed(1)}" height="8" fill="var(--periode)"/>` : "");
+  }).join("");
+  const schritt = tage.length <= 31 ? t => mittag(t).getDay() === 1 : t => t.endsWith("-01") && (tage.length < 200 || Number(t.slice(5, 7)) % 2);
+  const zeiten = tage.map((t, i) => schritt(t) ? `<text x="${x(i).toFixed(1)}" y="${hoehe - 3}" text-anchor="middle">${datum(t, tage.length <= 31 ? { day: "numeric", month: "short" } : { month: "short" })}</text>` : "").join("");
+  const linien = stufen.length ? stufen.map(w => `<line class="gitter" x1="0" x2="${innen}" y1="${y(w)}" y2="${y(w)}"/><text x="${breite}" y="${y(w) + 4}" text-anchor="end">${schild(w)}</text>`).join("")
+    : `<text x="${innen / 2}" y="${H / 2}" text-anchor="middle">No readings in this time</text>`;
+  ziel.innerHTML = `<svg class="fahrbar" viewBox="0 0 ${breite} ${hoehe}" height="${hoehe}" width="${breite}" tabindex="0" role="img" aria-label="${name}, migraine and period over the last ${tage.length} days">
+    ${linien}<path d="${pfad}" fill="none" stroke="var(--${farbe})" stroke-width="2" stroke-linejoin="round"/>
+    ${tage.length <= 100 ? punkte.map(([i, w]) => `<circle cx="${x(i).toFixed(1)}" cy="${y(w).toFixed(1)}" r="${tage.length <= 31 ? 3.5 : 2}" fill="var(--${farbe})"/>`).join("") : ""}
+    <line class="gitter" x1="0" x2="${innen}" y1="${M + 9}" y2="${M + 9}"/><text x="${breite}" y="${M + 4}" text-anchor="end">Migraine</text>
+    ${s ? `<text x="${breite}" y="${P + 4}" text-anchor="end">Period</text>` : ""}${marken}${zeiten}
+    <line id="zeiger" y1="0" y2="${P + 6}" stroke="var(--leise)" visibility="hidden"/></svg>`;
+  const svg = ziel.firstElementChild, zeiger = svg.querySelector("#zeiger");
+  let stelle = punkte.at(-1)?.[0] ?? tage.length - 1;
+  const zeigen = (i, sichtbar = true) => {
+    stelle = Math.max(0, Math.min(tage.length - 1, i));
+    const t = tage[stelle], w = reihe[t]?.[schluessel], schlimmste = Math.max(0, ...(belegt[t]?.filter(istMigraene) ?? []).map(e => e.staerke ?? 0)), lage = s && zykluslage(s, t);
+    zeiger.setAttribute("x1", x(stelle)); zeiger.setAttribute("x2", x(stelle)); zeiger.setAttribute("visibility", sichtbar ? "visible" : "hidden");
+    $("ablesen").innerHTML = `<b>${kurzerTag(t)}</b> ${name}: ${typeof w === "number" ? form(w) : "no value"}${belegt[t]?.some(istMigraene) ? ` · migraine${schlimmste ? `, severity ${schlimmste}` : ""}` : ""}${
+      lage && lage.tag <= 60 ? ` · ${lage.name === "periode" ? `day ${lage.tag} of the period` : `cycle day ${lage.tag}`}` : ""}`;
+  };
+  const fahren = e => zeigen(Math.floor((e.clientX - svg.getBoundingClientRect().left) / innen * tage.length));
+  svg.addEventListener("pointerdown", fahren);
+  svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) fahren(e); });
+  svg.addEventListener("keydown", e => { const um = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (um) { e.preventDefault(); zeigen(stelle + um); } });
+  zeigen(stelle, false);
+}
+
+/** Jeder Messwert vor der Migräne, verglichen mit den übrigen Tagen, oder in der Woche vor der Periode, verglichen mit dem Rest des
+    Zyklus. Mit der Periode hat das Wetter nichts zu tun. */
+function vergleichszeilen(s, tag, art) {
+  const reihe = messwerte(), vorhanden = Object.keys(reihe).filter(t => t < tag && t >= seit()), belegt = nachTagen(daten.attacken, jetzt()), frei = t => !belegt[t] && !belegt[tagPlus(t, 1)];
+  return WERTE.filter(w => art === "migraene" || !istWetter(w)).map(([k, name, form, nacht]) => {
+    const v = art === "migraene" ? vergleiche(reihe, k, vorAttacken(daten.attacken, belegt, nacht).filter(t => t >= seit()), vorhanden.filter(frei)) : vorPerioden(reihe, k, s.liste);
+    const genug = art === "migraene" ? v.n >= 3 && v.sonst >= 7 : v.n >= 2;
+    return { schluessel: k, name, form, ...v, genug, faellt: genug && v.zufall < .01 };
+  });
+}
+
+function vergleichHtml(s, tag) {
+  const art = s ? vergleichsart : "migraene", kopf = `<h2>${art === "migraene" ? "What is different before migraine" : "What is different before your period"}</h2>`;
+  if (!Object.keys(messwerte()).some(t => t < tag)) return `<section class="karte">${kopf}${bandFehlt()}</section>`;
+  const zeilen = vergleichszeilen(s, tag, art), n = Math.max(...zeilen.map(z => z.n)), sonst = Math.max(...zeilen.map(z => z.sonst)), genug = zeilen.filter(z => z.genug), vorMigraene = art === "migraene";
+  const auswahl = s ? `<div class="reiter">${[["migraene", "Before migraine"], ["periode", "Before period"]].map(([wert, name]) =>
+    `<button type="button" data-tat="vergleich" data-wort="${wert}" aria-pressed="${wert === art}">${name}</button>`).join("")}</div>` : "";
+  if (!genug.length) return `<section class="karte">${kopf}${auswahl}<p class="${s ? "oben" : ""}">${vorMigraene ? `This needs at least 3 attacks with readings and 7 other days to compare. So far there are ${n} and ${sonst}.`
+    : `This needs at least 2 full cycles with readings. So far there ${n === 1 ? "is 1" : `are ${n}`}.`}</p></section>`;
+  const tabelle = liste => `<table class="oben"><thead><tr><th scope="col">Reading</th><th scope="col">before</th><th scope="col">otherwise</th></tr></thead>
+    <tbody>${liste.map(z => {
+      const mal = Math.max(z.hoeher, z.niedriger);
+      return `<tr><th scope="row">${emojiVor(messzeichen(z.schluessel))}${z.faellt ? `<b>${z.name}</b>` : z.name}<br><span class="klein ${z.faellt ? "marke migraene" : "leise"}">${mal ? `${richtung(z)} ${vorMigraene ? `${mal} of ${z.n} times` : `in ${mal} of ${z.n} cycles`}` : "as usual"}${z.faellt ? ", stands out" : ""}</span></th>
+        <td data-name="before">${z.form(z.wert)}</td><td data-name="otherwise">${z.form(z.ueblich)}</td></tr>`;
+    }).join("")}</tbody></table>`;
+  const vorne = genug.filter(z => z.faellt || WICHTIG.includes(z.schluessel)), weitere = genug.filter(z => !vorne.includes(z));
+  return `<section class="karte">${kopf}${auswahl}${tabelle(vorne)}${weitere.length ? `<details><summary>More readings</summary>${tabelle(weitere)}</details>` : ""}
+    <p class="leise klein oben">${vorMigraene ? `The night or day before the attack${Object.keys(wetterstand.tage ?? {}).length ? " (for the weather, the day itself)" : ""} is compared with what is usual for you: ${genug.some(z => z.n < n) ? "up to " : ""}${n} attacks, ${sonst} other days.`
+      : `The seven days before each period are compared with the rest of the same cycle, without the bleeding. You see the averages of ${genug.some(z => z.n < n) ? "up to " : ""}${n} cycles. It often takes half a year until something stands out.`}
+      “Stands out” means: by chance it would look this clear in fewer than 1 in 100 cases. With many comparisons, a coincidence can still slip in now and then.</p></section>`;
+}
+
+/** Folgte auf Tage mit einer Angabe öfter Migräne als auf Tage ohne? Zählt nur Tage ohne Attacke, an denen überhaupt etwas eingetragen ist. */
+const merkmalreihen = () => nachMerkmal(daten.tage, [...new Set(["Your day", "Body", "Mood"].flatMap(woerterVon))], daten.attacken, jetzt()).filter(m => m.mit.tage >= 5 && m.ohne.tage >= 10)
+  .map(m => ({ ...m, mehr: m.mit.migraene * m.ohne.tage > m.ohne.migraene * m.mit.tage, faellt: zufallAnteile(m.mit.migraene, m.mit.tage, m.ohne.migraene, m.ohne.tage) < .01 }))
+  .sort((a, b) => b.mit.migraene / b.mit.tage - a.mit.migraene / a.mit.tage);
+
+function protokollHtml() {
+  const alle = merkmalreihen(), reihen = alle.filter((m, i) => i < 6 || m.faellt);
+  return `<section class="karte"><h2>What comes before migraine</h2>${reihen.length
+    ? `<table><thead><tr><th scope="col">After a day with</th><th scope="col">migraine</th><th scope="col">otherwise</th></tr></thead><tbody>${reihen.map(m =>
+      `<tr><th scope="row">${mitBild(bild(m.wort), `${m.faellt ? `<b>${sicher(m.wort)}</b>` : sicher(m.wort)}<br><span class="klein ${m.faellt ? "marke migraene" : "leise"}">${m.mit.migraene} of ${m.mit.tage} times${m.faellt ? ", stands out" : ""}</span>`)}</th><td data-name="migraine">${anteil(m.mit)}</td><td data-name="otherwise">${anteil(m.ohne)}</td></tr>`).join("")}</tbody></table>
+      <p class="leise klein oben">This counts days without migraine and whether one started the next day. That way, symptoms of an attack don’t pass for warning signs.</p>`
+    : '<p class="leise">Log more often under “Today” how your day was. Once something has come up on five days without migraine, you’ll see here whether one started the next day more often than otherwise.</p>'}</section>`;
+}
+
+// Nur Migräne
+
+function migraeneTeilHtml() {
+  const { attacken } = daten, j = jetzt(), echte = attacken.filter(istMigraene);
+  if (!attacken.length) return '<section class="karte"><h2>Migraine</h2><p>No attack logged yet.</p></section>';
+  const monate = [];
+  for (let m = seit().slice(0, 7); m <= j.slice(0, 7); m = monatPlus(m, 1)) monate.push(m);
+  const ganze = monate.slice(seit().endsWith("-01") ? 0 : 1, -1).slice(-12).map(m => monatszahlen(m, attacken, j, daten.tage));
+  const beendet = echte.filter(e => e.ende), starke = echte.filter(e => e.staerke), aura = echte.filter(e => ausGruppe(e.merkmale, "Aura").length).length;
+  const oft = gruppe => haeufigste(echte.flatMap(e => ausGruppe(e.merkmale, gruppe))).slice(0, 5);
+  const zeiten = haeufigste(echte.map(e => { const h = Number(e.beginn.slice(11, 13)); return h < 6 ? "at night" : h < 12 ? "in the morning" : h < 18 ? "in the afternoon" : "in the evening"; }))[0];
+  const mittel = mittelzahlen(attacken, Object.values(daten.tage));
+  const liste = (titel, gruppe) => { const paare = oft(gruppe); return paare.length ? `<h3>${titel}</h3><ul class="haeufig ${TON[gruppe] ?? ""}">${paare.map(([wort, n]) =>
+    `<li>${bild(wort)}<span>${sicher(wort)}</span><span class="leise">${n} of ${echte.length}</span><i><b style="width:${n / echte.length * 100}%"></b></i></li>`).join("")}</ul>` : ""; };
+  return `<section class="karte"><h2>Days per month</h2><div class="diagramm" id="saeulen"></div>
+      <p class="legende"><span><i class="maessig"></i>Migraine days</span><span><i style="background:var(--leise)"></i>Days with medication</span></p>
+      <dl class="oben">${ganze.length ? `<div><dt>Per month</dt><dd>${zahlText(schnitt(ganze.map(z => z.migraene)), 1)} <small>days</small></dd></div>` : ""}
+        ${starke.length ? `<div><dt>Severity</dt><dd>${zahlText(schnitt(starke.map(e => e.staerke)), 1)}</dd></div>` : ""}
+        ${beendet.length ? `<div><dt>Duration</dt><dd>${grob(schnitt(beendet.map(e => minuten(attacken, e, j))))}</dd></div>` : ""}</dl>
+      <p class="leise klein oben">Averages from ${mehrzahl(echte.length, "attack")}${ganze.length ? `, per month from ${ganze.length === 1 ? "one full month" : `${ganze.length} full months`}` : ""}.${
+        echte.length >= 5 ? ` It starts most often ${zeiten[0]}, ${zeiten[1]} of ${echte.length} times.` : ""}${aura ? ` With aura: ${aura} of ${echte.length}.` : ""}</p></section>
+    ${mittel.length ? `<section class="karte"><h2>Medication</h2><table><thead><tr><th scope="col">Name</th><th scope="col">taken</th><th scope="col">worked well</th></tr></thead><tbody>${mittel.map(([name, z]) => {
+      const bewertet = z.well + z.partly + z.poorly;
+      return `<tr><th scope="row">${sicher(name)}${z.ohne ? `<br><span class="leise klein">${z.ohne === z.alle ? "always" : z.ohne} without an attack</span>` : ""}</th><td data-name="taken">${mehrzahl(z.alle, "time")}</td><td data-name="worked well">${bewertet ? `${z.well} of ${bewertet}` : '<span class="leise">not rated</span>'}</td></tr>`; }).join("")}</tbody></table></section>` : ""}
+    <section class="karte"><h2>What often comes with it</h2>${liste("Possible triggers", "Possible trigger") + liste("Early signs", "Early signs") + liste("Where it hurts", "Where") + liste("Symptoms", "Symptoms") + liste("What helped", "What helped")
+      || '<p class="leise">Your most common triggers, early signs and what helped will appear here once you log them with your attacks.</p>'}</section>`;
+}
+
+/** Migränetage und Medikamententage der letzten zwölf Monate. */
+function zeichneSaeulen(ziel) {
+  const j = jetzt(), monate = [];
+  for (let m = [seit().slice(0, 7), monatPlus(j.slice(0, 7), -11)].sort()[1]; m <= j.slice(0, 7); m = monatPlus(m, 1)) monate.push(m);
+  const zahlen = monate.map(m => monatszahlen(m, daten.attacken, j, daten.tage)), breite = ziel.clientWidth, H = 130, max = Math.max(4, ...zahlen.flatMap(z => [z.migraene, z.mittel]));
+  const platz = breite / Math.max(4, monate.length), dick = Math.min(18, platz / 2 - 3), y = w => 16 + (H - 16) * (1 - w / max);
+  const saeule = (x, w, farbe) => w ? `<path d="M${x} ${H}V${y(w) + 3}q0 -3 3 -3h${dick - 6}q3 0 3 3V${H}z" fill="${farbe}"/><text x="${x + dick / 2}" y="${y(w) - 3}" text-anchor="middle">${w}</text>` : `<text x="${x + dick / 2}" y="${H - 3}" text-anchor="middle">0</text>`;
+  ziel.innerHTML = `<svg viewBox="0 0 ${breite} ${H + 18}" width="${breite}" height="${H + 18}" role="img" aria-label="${monate.map((m, i) => `${monatsname(m)}: ${mehrzahl(zahlen[i].migraene, "migraine day")}, ${zahlen[i].mittel} with medication`).join("; ")}">
+    ${monate.map((m, i) => { const mitte = (i + .5) * platz; return saeule(mitte - dick - 1, zahlen[i].migraene, "var(--maessig)") + saeule(mitte + 1, zahlen[i].mittel, "var(--leise)") + `<text x="${mitte}" y="${H + 14}" text-anchor="middle">${datum(`${m}-01`, { month: monate.length > 8 ? "narrow" : "short" })}</text>`; }).join("")}
+    <line class="gitter" x1="0" x2="${breite}" y1="${H}" y2="${H}"/></svg>`;
+}
+
+// Nur Zyklus
+
+function zyklusTeilHtml() {
+  if (daten.einstellungen.zyklusAus) return '<section class="karte"><h2>Cycle</h2><p>The cycle is turned off. You can turn it on in the settings.</p></section>';
+  const s = stand();
+  if (!s) return '<section class="karte"><h2>Cycle</h2><p>Add the start of your last periods under “Today”.</p></section>';
+  const zyklen = s.liste.filter(p => p.laenge), min = Math.min(...s.laengen), max = Math.max(...s.laengen);
+  const davor = new Set(s.liste.filter(p => !p.ausgeblendet).flatMap(p => tageVon(tagPlus(p.beginn, -7), tagPlus(p.beginn, -1)))), tage = Object.keys(daten.tage).filter(t => daten.tage[t].merkmale.length);
+  const vorne = tage.filter(t => davor.has(t)), sonst = tage.filter(t => !davor.has(t)), mal = (liste, wort) => liste.filter(t => daten.tage[t].merkmale.includes(wort)).length;
+  const beschwerden = [...new Set(["Body", "Mood"].flatMap(woerterVon))].map(wort => [wort, mal(vorne, wort), mal(sonst, wort)]).filter(([, a]) => a >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const auffaellig = s.laengen.length >= 3 && (s.laenge < 24 || s.laenge > 38);
+  return `<section class="karte"><h2>Your cycles</h2>${zyklen.length ? `<dl><div><dt>Cycle</dt><dd>${s.laenge} <small>days</small></dd></div><div><dt>Period</dt><dd>${s.dauer} <small>days</small></dd></div></dl>
+      <div class="diagramm oben" id="zyklen"></div><p class="legende"><span><i class="periode"></i>Period</span><span><i class="maessig"></i>Migraine</span></p>
+      <p class="leise klein oben">${s.laengen.length === 1 ? "One full cycle so far." : `Average of the last ${s.laengen.length} cycles. They lasted ${min === max ? `${min} days each` : `between ${min} and ${max} days`}.`} Typical is 24 to 38 days, with up to 8 days of bleeding.${auffaellig ? " On average, your cycles are outside that range. Feel free to bring it up at your next appointment." : ""} Tap a cycle to change it or leave it out of the count.</p>`
+      : "<p>From the second logged period on, you’ll see the length and course of your cycles here. You can also add earlier ones.</p>"}</section>
+    <section class="karte"><h2>In the week before your period</h2>${beschwerden.length ? `<table><thead><tr><th scope="col">Entry</th><th scope="col">week before</th><th scope="col">otherwise</th></tr></thead><tbody>${beschwerden.map(([wort, a, b]) =>
+        `<tr><th scope="row">${mitBild(bild(wort), sicher(wort))}</th><td data-name="week before">${a} of ${vorne.length}</td><td data-name="otherwise">${b} of ${sonst.length}</td></tr>`).join("")}</tbody></table><p class="leise klein oben">Only days on which you logged something are counted.</p>`
+      : '<p class="leise">Log how your body feels and your mood, then you’ll see here what comes up more often shortly before your period.</p>'}
+      <p class="mehr"><button type="button" data-tat="zumVergleich">Sleep, heart rate and temperature before your period ›</button></p></section>`;
+}
+
+/** Jeder Zyklus als Balken vom ersten Tag der Periode bis zur nächsten, mit den Migränetagen darin. */
+function zeichneZyklen(ziel) {
+  const s = stand(), zeilen = [...s.liste].reverse().slice(0, 9), migraene = migraenetage(), breite = ziel.clientWidth, links = 54, rechts = 52, H = 30;
+  const laenge = p => p.laenge ?? s.tag, am = Math.max(30, ...zeilen.map(p => Math.min(60, laenge(p)))), x = n => links + n / am * (breite - links - rechts);
+  ziel.innerHTML = `<svg viewBox="0 0 ${breite} ${zeilen.length * H}" width="${breite}" height="${zeilen.length * H}" role="group" aria-label="Cycles">${zeilen.map((p, i) => {
+    const y = i * H + H / 2, n = Math.min(60, laenge(p));
+    const punkte = Array.from({ length: n }, (_, k) => k).filter(k => migraene.has(tagPlus(p.beginn, k))).map(k => `<circle cx="${x(k + .5).toFixed(1)}" cy="${y}" r="3.6" fill="var(--maessig)" stroke="var(--karte)" stroke-width="1.2"/>`).join("");
+    return `<a href="#periode/${p.id}" aria-label="Cycle from ${langerTag(p.beginn)}, ${p.laenge ? tageText(p.laenge) : `${tageText(s.tag)} so far`}"><g opacity="${p.ausgeblendet ? .35 : 1}"><rect x="0" y="${y - H / 2}" width="${breite}" height="${H}" fill="transparent"/>
+      <text x="0" y="${y + 4}">${datum(p.beginn, { day: "numeric", month: "short" })}</text><rect x="${x(0)}" y="${y - 6}" width="${x(n) - x(0)}" height="12" rx="4" fill="var(--feld)"/>
+      <rect x="${x(0)}" y="${y - 6}" width="${x(Math.min(n, tageBis(p.beginn, p.letzter) + 1)) - x(0)}" height="12" rx="4" fill="var(--periode)"/>${punkte}
+      <text x="${breite}" y="${y + 4}" text-anchor="end">${p.laenge ? tageText(p.laenge) : `day ${s.tag}`}</text></g></a>`;
+  }).join("")}</svg>`;
+}
+
+function zeichneDiagramme() {
+  for (const [id, zeichnung] of [["streifen", zeichneStreifen], ["verlauf", zeichneVerlauf], ["saeulen", zeichneSaeulen], ["zyklen", zeichneZyklen]]) if ($(id)) zeichnung($(id));
+}
+
+const berichtHtml = () => daten.attacken.length || daten.perioden.length ? `<section class="karte"><h2>For your doctor</h2>
+  <p class="leise">A PDF with migraine days, medication, cycle and everything you logged, including your notes on attacks.</p>
+  <div class="oben">${chips("berichtsmonate", [["3", "3 months"], ["6", "6 months"], ["12", "12 months"]], w => Number(w) === berichtsmonate)}</div>
+  <p class="chips oben"><button type="button" class="haupt" data-tat="bericht">Share the report</button></p></section>` : "";
+
+// --- Werte vom Band ------------------------------------------------------------
+
+const MESSARTEN = [
+  { feld: "schritte", name: "Steps", text: wert => zahlText(wert) },
+  { feld: "hauptschlaf_min", name: "Main sleep", text: wert => `${Math.floor(wert / 60)} h ${wert % 60} min` },
+];
+const WOCHE = "meine-woche", HIER = new URL("./", location).href;
+const ZUHAUSE = "meine-woche-zuhause";  // { adresse, passwort }, bleibt auf dem Gerät
+const zuhause = () => JSON.parse(localStorage.getItem(ZUHAUSE));
+
+/** Echte Werte gibt nur der Server zu Hause heraus, und nur mit Passwort. Ohne diese Angaben gilt die Datei neben der App. */
+function holeDatei(name, mehr) {
+  const server = zuhause();
+  if (!server) return fetch(name, { ...mehr, credentials: "omit" });
+  const anmeldung = btoa(String.fromCharCode(...new TextEncoder().encode(`meine-woche:${server.passwort}`)));
+  return fetch(new URL(name, server.adresse), { ...mehr, credentials: "omit", headers: { Authorization: `Basic ${anmeldung}` } });
+}
+
+let woche = gespeicherteWoche();  // { abgerufen, woche }: letzter erfolgreicher Abruf, bleibt auf dem Gerät
+let ergebnis = null;              // "geladen", "offline", "passwort" oder "fehlgeschlagen"
+let laedt = false, verbinden = false;
+
+function gespeicherteWoche() {
+  try {
+    const alt = JSON.parse(localStorage.getItem(WOCHE));
+    pruefen(alt.woche);
+    return alt;
+  } catch {
+    return null;
+  }
+}
+
+/** Nur eine vollständige Woche ersetzt die gespeicherte. null heißt „Kein Wert“, 0 ist ein Messwert. */
+function pruefen(neu) {
+  const istWert = wert => wert === null || (Number.isInteger(wert) && wert >= 0);
+  const ok = Date.parse(neu.importiert) > 0 && neu.tage.length === 7 && neu.tage.every((tag, i) =>
+    /^\d{4}-\d\d-\d\d$/.test(tag.datum) && Date.parse(tag.datum) === Date.parse(neu.tage[0].datum) + i * 86_400_000 && MESSARTEN.every(({ feld }) => istWert(tag[feld])));
+  if (!ok) throw new Error("keine vollständige Woche");
+  return neu;
+}
+
+async function aktualisieren() {
+  if (laedt) return;
+  laedt = true;
+  werteAuffrischen();
+  if (!mitlesen) wetterHolen();
+  ergebnis = await wocheHolen();
+  if (ergebnis === "geladen" && !woche.woche.demo) await verlaufHolen();
+  if (["geladen", "fehlgeschlagen"].includes(ergebnis)) await kopieAbgleichen();
+  laedt = false;
+  werteAuffrischen();
+}
+
+async function wocheHolen() {
+  let antwort, text;
+  try {
+    antwort = await holeDatei("woche.json", { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    text = await antwort.text();
+  } catch {
+    return "offline";
+  }
+  if (antwort.status === 401) return "passwort";
+  try {
+    if (!antwort.ok) throw new Error(antwort.status);
+    const neu = { abgerufen: Date.now(), woche: pruefen(JSON.parse(text)) };
+    // Erst speichern, dann zeigen: Was auf dem Bildschirm steht, ist auch morgen noch da.
+    localStorage.setItem(WOCHE, JSON.stringify(neu));
+    woche = neu;
+    vorausladen(neu.woche);
+    return "geladen";
+  } catch {
+    return "fehlgeschlagen";
+  }
+}
+
+/** Die Tageswerte aller Tage, für „Heute“ und die Auswertung. */
+async function verlaufHolen() {
+  try {
+    const neu = await (await holeDatei("verlauf.json", { signal: AbortSignal.timeout(10_000) })).json();
+    if (!Object.entries(neu).every(([tag, werte]) => TAG.test(tag) && werte && typeof werte === "object")) return;
+    localStorage.setItem(VERLAUF, JSON.stringify(neu));
+    if (!beispiel) verlauf = neu;
+  } catch { /* dann gilt der letzte Stand */ }
+}
+
+/** Holt die Tagesansichten dieser Woche gleich mit, damit sie unterwegs auch da sind. sw.js hebt sie auf. */
+function vorausladen({ tage, letzter_tag }) {
+  if (!letzter_tag || !navigator.serviceWorker?.controller) return;
+  for (const tag of new Set([...tage.filter(t => MESSARTEN.some(m => t[m.feld] !== null)).map(t => t.datum), letzter_tag])) holeDatei(`tage/${tag}.json`).catch(() => {});
+}
+
+const wertText = (messart, tag) => tag[messart.feld] === null ? '<span class="leise">No value</span>' : messart.text(tag[messart.feld]);
+
+function werteAnsicht() {
+  const frage = verbinden || ergebnis === "passwort" ? verbindenHtml() : "", vorsatz = { offline: zuhause() ? "Can’t reach home" : "Offline", passwort: "Password needed", fehlgeschlagen: "Refresh failed" }[ergebnis];
+  return `<h1>Readings</h1>${woche?.woche.demo ? '<p class="demo">Demo · steps and sleep are made up</p>' : ""}${frage}
+    ${woche ? wocheHtml(woche.woche) : frage ? "" : `<section class="karte"><h2>No data yet</h2><p>${{ offline: "There is no connection right now. Try again once you are back online.",
+      fehlgeschlagen: "No complete week arrived. Please try again later." }[ergebnis] ?? "One moment …"}</p></section>`}
+    <p class="hinweis">${[vorsatz, woche && `As of ${zeitpunkt(woche.abgerufen)}`].filter(Boolean).join(" · ")}</p>
+    <button type="button" class="haupttaste oben" data-tat="aktualisieren" aria-busy="${laedt}">${laedt ? "Loading …" : "Refresh"}</button>
+    ${frage || zuhause()?.adresse === HIER || !(woche?.woche.demo || zuhause()) ? "" : `<p class="hinweis"><button type="button" data-tat="verbinden" style="color:var(--link);min-height:44px;padding:0">${zuhause() ? "Change the connection to home" : "Get real readings from home"}</button></p>`}`;
+}
+
+function wocheHtml({ demo, importiert, tage, letzter_tag, band }) {
+  const letzter = tage.at(-1), migraene = migraenetage(), s = stand();
+  const spalten = inhalt => MESSARTEN.map(messart => `<td data-name="${messart.name}">${inhalt(messart)}</td>`).join("");
+  // Die Tagesansicht gibt es nur zu echten Werten, die Demo kennt keinen letzter_tag.
+  const link = t => letzter_tag && MESSARTEN.some(m => t[m.feld] !== null) ? `<a href="tag.html#${t.datum}">${kurzerTag(t.datum)}</a>` : kurzerTag(t.datum);
+  const marken = t => { const lage = zykluslage(s, t.datum); return (migraene.has(t.datum) ? '<span class="marke migraene">Migraine</span>' : "") + (lage?.name === "periode" && !lage.vorhergesagt ? '<span class="marke periode">Period</span>' : ""); };
+  return `<section class="karte"><h2>${datum(letzter.datum, { weekday: "long", day: "numeric", month: "long" })}</h2>
+      <dl>${MESSARTEN.map(m => `<div><dt>${m.name}</dt><dd>${wertText(m, letzter)}</dd></div>`).join("")}</dl></section>
+    <section class="karte"><table class="woche"><thead><tr><th scope="col">Last 7 days</th>${MESSARTEN.map(m => `<th scope="col">${m.name}</th>`).join("")}</tr></thead>
+      <tbody>${tage.toReversed().map(t => `<tr><th scope="row">${link(t)}${marken(t)}</th>${spalten(m => wertText(m, t))}</tr>`).join("")}</tbody>
+      <tfoot><tr><th scope="row">Days with a value</th>${spalten(m => `${tage.filter(t => t[m.feld] !== null).length} of ${tage.length}`)}</tr></tfoot></table></section>
+    ${letzter_tag ? `<a class="karte weiter" href="tag.html#${letzter_tag}"><span><b>See every reading</b><br><span class="leise klein">Last day with readings: ${langerTag(letzter_tag)}</span></span><span>›</span></a>` : ""}
+    <p class="hinweis">Fetched at home on ${zeitpunkt(importiert)}${band?.synchronisiert ? `<br>Band last synced on ${zeitpunkt(band.synchronisiert)}, battery ${band.akku ?? 0}%` : ""}</p>`;
+}
+
+/** Einmal je Gerät: Passwort und, wenn die App nicht selbst vom Server zu Hause kommt, auch dessen Adresse. */
+function verbindenHtml() {
+  const server = zuhause(), adresse = server?.adresse ?? (ergebnis === "passwort" ? HIER : "");
+  return `<section class="karte"><h2>Real readings from home</h2>
+    <p>${ergebnis === "passwort" && server ? "That password is not correct." : "They are stored only on the server at home. You need the password once on each device."}</p>
+    <form id="verbinden" class="oben">
+      ${adresse === HIER ? "" : `<label class="feld"><span>Address</span><input class="breit" name="adresse" value="${sicher(adresse)}" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required></label>`}
+      <label class="feld"><span>Password</span><input class="breit" name="passwort" type="password" autocomplete="current-password" required></label>
+      <button class="haupttaste oben">Connect</button></form></section>`;
+}
+
+// --- Wetter ----------------------------------------------------------------------
+
+// Nur wenn sie in den Einstellungen einen Ort wählt. An den Wetterdienst gehen dann der ungefähre Ort und der Zeitraum, sonst nichts.
+// open-meteo.com: ohne Konto und Schlüssel, für private Nutzung kostenlos, Daten unter CC BY 4.0.
+const WETTER = "meine-woche-wetter", WETTERWERTE = { druck: "pressure_msl_mean", aussen: "temperature_2m_mean", feuchte: "relative_humidity_2m_mean" };
+let wetterstand = lesen(WETTER, {});  // { ort, von, am, tage: { Tag: { druck, druck_wechsel, aussen, aussen_wechsel, feuchte } } }
+let orte = null;                      // Treffer der Ortssuche oder ein Hinweis
+
+/** Band und Wetter in einer Tabelle, für Zeitachse und Vergleiche. */
+function messwerte() {
+  const wetter = wetterstand.tage ?? {};
+  return Object.fromEntries([...new Set([...Object.keys(verlauf), ...Object.keys(wetter)])].sort().map(tag => [tag, { ...verlauf[tag], ...wetter[tag] }]));
+}
+
+/** Holt Tageswerte seit Beginn der Aufzeichnung, höchstens alle sechs Stunden. Gibt zurück, ob es geklappt hat. */
+async function wetterHolen() {
+  const stelle = () => { const { ort } = daten.einstellungen; return ort ? `${ort.breite},${ort.laenge}` : ""; };
+  const { ort } = daten.einstellungen, schluessel = stelle();
+  if (!ort || beispiel) return false;
+  const erster = [seit(), tagPlus(heute(), -31), ...Object.keys(verlauf).slice(0, 1)].sort()[0];
+  const von = [`${tagPlus(erster, -1).slice(0, 7)}-01`, "1940-01-01"].sort()[1], bis = new Date().toISOString().slice(0, 10);  // der Dienst rechnet in Weltzeit
+  if (wetterstand.ort === schluessel && wetterstand.von <= von && Date.now() - wetterstand.am < 6 * 3_600_000) return true;
+  try {
+    const antwort = await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${ort.breite}&longitude=${ort.laenge}&start_date=${von}&end_date=${bis}&daily=${Object.values(WETTERWERTE)}&timezone=auto`,
+      { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(15_000) });
+    const { daily } = await antwort.json(), tage = wettertage(daily.time, Object.fromEntries(Object.entries(WETTERWERTE).map(([name, feld]) => [name, daily[feld]])));
+    if (stelle() !== schluessel || beispiel) return false;  // inzwischen geändert
+    wetterstand = { ort: schluessel, von, am: Date.now(), tage };
+    if (!mitlesen) localStorage.setItem(WETTER, JSON.stringify(wetterstand));
+    werteAuffrischen();
+    return true;
+  } catch {
+    return false;  // dann gilt der letzte Stand
+  }
+}
+
+async function orteSuchen(name) {
+  try {
+    const { results = [] } = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=6&language=en&format=json`,
+      { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(10_000) })).json();
+    // Eine Nachkommastelle sind etwa zehn Kilometer. Genauer muss der Dienst es nicht wissen.
+    orte = results.length ? results.map(r => ({ name: [r.name, r.admin1 !== r.name && r.admin1, r.country_code !== "DE" && r.country].filter(Boolean).join(", "), breite: Math.round(r.latitude * 10) / 10, laenge: Math.round(r.longitude * 10) / 10 }))
+      : "The weather service doesn’t know this place.";
+  } catch {
+    orte = "The weather service can’t be reached right now.";
+  }
+  zeichnen(true);
+}
+
+async function ortWaehlen(ort) {
+  orte = null;
+  if (!einstellen({ ort })) return;
+  zeichnen(true);
+  melden("Loading the weather …");
+  const geklappt = await wetterHolen();
+  if (weg()[0] === "einstellungen") zeichnen(true);
+  melden(geklappt ? "The weather is in. You’ll find it under Insights." : "The weather service can’t be reached right now. The app will try again the next time you open it.");
+}
+
+function ortVergessen() {
+  if (!einstellen({ ort: null })) return;
+  wetterstand = {};
+  if (!beispiel) localStorage.removeItem(WETTER);
+  zeichnen(true);
+}
+
+function wetterHtml() {
+  const { ort } = daten.einstellungen, anzahl = Object.keys(wetterstand.tage ?? {}).length;
+  if (beispiel) return '<section class="karte"><h2>Weather</h2><p class="leise">In the sample, the weather is made up too.</p></section>';
+  return `<section class="karte" id="wetter"><h2>Weather</h2>${ort
+    ? `<div class="feld"><span>${sicher(ort.name)}<br><span class="leise klein">${anzahl ? `${tageText(anzahl)} loaded` : "Nothing loaded yet"}</span></span><button type="button" class="weg" data-tat="ortVergessen" aria-label="Remove ${sicher(ort.name)}">×</button></div>`
+    : `<p class="leise">Whether the weather triggers migraine is disputed. If you enter your place, Insights compares air pressure, temperature and humidity with your attacks, including earlier ones you add.</p>
+      <form class="neu" id="ortsuche"><input name="ort" placeholder="Town or postcode" aria-label="Town or postcode" autocomplete="off" enterkeyhint="search" maxlength="60"><button>Search</button></form>
+      ${typeof orte === "string" ? `<p class="warnung oben">${orte}</p>` : orte ? `<div class="chips oben">${orte.map((o, i) => `<button type="button" data-tat="ortWaehlen" data-ort="${i}">${sicher(o.name)}</button>`).join("")}</div>` : ""}`}
+    <p class="leise klein oben">Only the approximate place and the time span go to the weather service, no entries. Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), places: GeoNames.</p></section>`;
+}
+
+// --- Kopie zu Hause --------------------------------------------------------------
+
+// Schaltet sie es in den Einstellungen ein, legt ihre App eine Kopie aller Einträge auf den Server zu Hause. Ausschalten löscht sie.
+// Geführt wird das Tagebuch immer auf einem Gerät. Andere zeigen die Kopie nur an und heben sie nicht auf.
+const KOPIE = "meine-woche-kopie";  // { an, geraet, offen, am, loeschen, ansicht }, bleibt auf dem Gerät
+const kopie = () => lesen(KOPIE, {});
+const kopieMerken = felder => localStorage.setItem(KOPIE, JSON.stringify({ ...kopie(), ...felder }));
+const amServer = () => zuhause()?.adresse === HIER;  // die App selbst kommt vom Server zu Hause, also von einem meiner Geräte
+const istLeer = d => !d.attacken.length && !d.perioden.length && !Object.keys(d.tage).length;
+
+let reihe = Promise.resolve(), gleich;
+/** Senden, löschen oder ansehen, je nachdem, was dieses Gerät tut. Immer eins nach dem anderen. Was nicht klappt, geht beim nächsten Mal mit. */
+const kopieAbgleichen = () => reihe = reihe.then(kopieSchritt).catch(() => {});
+
+/** Nach jeder Änderung. Kurz warten, damit nicht jeder Buchstabe einer Notiz einzeln auf die Reise geht. */
+function kopieVormerken() {
+  if (!kopie().an) return;
+  kopieMerken({ offen: Date.now() });
+  clearTimeout(gleich);
+  gleich = setTimeout(kopieAbgleichen, 1500);
+}
+
+async function kopieSchritt() {
+  const k = kopie();
+  if (beispiel || !zuhause()) return;
+  if (k.an) { if (k.offen) await kopieSenden(); }
+  else if (k.loeschen) await kopieLoeschen();
+  else if (amServer() || istLeer(alles())) await kopieAnsehen();
+}
+
+const kopieAnfrage = async (method, body) => {
+  const antwort = await holeDatei("tagebuch.json", { method, body, cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!antwort.ok && antwort.status !== 404) throw new Error(antwort.status);
+  return antwort;
+};
+
+/** Die Kopie oder null, wenn zu Hause keine liegt. Eine unlesbare zählt wie keine. */
+async function kopieHolen() {
+  const antwort = await kopieAnfrage("GET");
+  if (antwort.status === 404) return null;
+  const text = await antwort.text();
+  try {
+    const roh = JSON.parse(text);
+    return { geraet: roh.geraet, am: roh.erstellt, tagebuch: pruefeTagebuch(roh) };
+  } catch {
+    return null;
+  }
+}
+
+async function kopieSenden() {
+  const dort = await kopieHolen(), { geraet } = kopie();
+  // Hat zuletzt ein anderes Gerät geschrieben, kommen dessen Einträge erst dazu. So geht beim Wechsel auf ein neues iPhone nichts verloren.
+  if (dort && dort.geraet !== geraet && einmischen(dort.tagebuch) === null) return;
+  const { offen } = kopie();
+  const antwort = await kopieAnfrage("PUT", JSON.stringify({ app: "meine-woche", geraet, erstellt: jetzt(), ...alles() }));
+  if (!antwort.ok) throw new Error(antwort.status);
+  kopieMerken({ am: Date.now(), offen: kopie().offen === offen ? 0 : kopie().offen });
+}
+
+async function kopieLoeschen() {
+  await kopieAnfrage("DELETE");
+  kopieMerken({ loeschen: false, am: 0 });
+}
+
+async function kopieAnsehen() {
+  const dort = await kopieHolen();
+  if (!dort && !mitlesen) return;
+  kopieMerken({ ansicht: !!dort });
+  mitlesen = dort && { am: dort.am };
+  daten = dort ? dort.tagebuch : alles();
+  if (!schreibtGerade()) zeichnen(true);
+  wetterHolen();
+  if (!dort) melden("There is no diary at home any more.");
+}
+
+/** Einschalten geht nur, wenn der Server gerade da ist. So stimmt die Verbindung, und ein Tagebuch, das dort schon liegt, fällt auf. */
+async function kopieAn() {
+  melden("One moment …");
+  let dort;
+  try {
+    dort = await kopieHolen();
+  } catch (fehler) {
+    zeichnen(true);
+    return melden(fehler.message === "401" ? "The password is no longer correct. Enter it again under “Readings”." : "Can’t reach home. Try again there when the server is running.");
+  }
+  const { geraet = kennung() } = kopie();
+  if (dort && dort.geraet !== geraet && !confirm(`There is already a diary at home from another device, sent on ${zeitpunkt(dort.am)}. Bring it here and continue on this device? That only makes sense if it is yours, for example from your old iPhone.`)) {
+    zeichnen(true);
+    return melden("Nothing changed.");
+  }
+  kopieMerken({ an: true, geraet, offen: Date.now(), loeschen: false, ansicht: false });
+  if (mitlesen) { mitlesen = null; daten = alles(); }
+  await kopieAbgleichen();
+  zeichnen(true);
+  melden(kopie().offen ? "Turned on. Sending didn’t work yet, the app will keep trying." : "Turned on. The copy is now at home.");
+}
+
+async function kopieAus() {
+  clearTimeout(gleich);
+  kopieMerken({ an: false, offen: 0, loeschen: true });
+  await kopieAbgleichen();
+  zeichnen(true);
+  melden(kopie().loeschen ? "Turned off. The copy will be deleted as soon as the server can be reached again." : "Turned off. The copy at home has been deleted.");
+}
+
+function kopieStand() {
+  const { an, am, offen, loeschen } = kopie();
+  if (loeschen) return "The old copy will be deleted as soon as the server at home can be reached.";
+  if (!an) return "";
+  return `${am ? `Last sent on ${zeitpunkt(am)}.` : "Nothing sent yet."}${offen ? " New entries follow by themselves as soon as the server at home can be reached." : ""}`;
+}
+
+// --- Einstellungen -------------------------------------------------------------
+
+function einstellungenAnsicht() {
+  const e = daten.einstellungen, aus = e.aus ?? [], eigene = Object.entries(e.eigene ?? {}).filter(([, woerter]) => woerter.length), zuletzt = localStorage.getItem(GESICHERT);
+  const schalter = (name, an, text, unter = "") => `<label class="schalter"><span>${text}${unter ? `<br><span class="leise klein">${unter}</span>` : ""}</span><input type="checkbox" role="switch" data-schalter="${name}" ${an ? "checked" : ""}></label>`;
+  const { an } = kopie(), zurKopie = zuhause() && !amServer() && !beispiel;
+  const zahl = (id, name, wert, min, max) => `<label class="feld"><span>${name}</span><input type="number" inputmode="numeric" id="${id}" value="${sicher(wert)}" min="${min}" max="${max}"></label>`;
+  return `${zurueckHtml}<h1 class="klein">Settings</h1>${hinweisHtml()}
+    <section class="karte" id="zyklus"><h2>Cycle</h2>${schalter("zyklus", !e.zyklusAus, "Show the cycle")}${e.zyklusAus ? "" : `
+      <h3>Contraception</h3>${chips("verhuetung", VERHUETUNG, w => e.verhuetung === w)}
+      ${["kombi", "andere"].includes(e.verhuetung) ? '<p class="leise klein oben">With hormonal contraception, ovulation can’t be estimated. That is why the app doesn’t show fertile days.</p>'
+        : `<div class="oben">${schalter("fruchtbar", e.fruchtbar !== false, "Estimate fertile days", "Only a rough guide, not suitable as contraception")}</div>`}
+      <h3>Until there are cycles of your own</h3>${zahl("zykluslaenge", "Length of the cycle in days", e.zykluslaenge ?? 28, 15, 60)}${zahl("periodendauer", "Length of the period in days", e.periodendauer ?? 5, 1, 14)}
+      <p class="leise klein oben">The next period is based on the average of your last six cycles. Ovulation is taken as 14 days before that, unless you log a positive ovulation test.</p>`}</section>
+    <section class="karte"><h2>Migraine</h2><label class="feld"><span>Preventive medication</span><input class="breit" id="vorbeugung" value="${sicher(e.vorbeugung ?? "")}" maxlength="200" placeholder="Shown at the top of the report" autocomplete="off"></label></section>
+    ${wetterHtml()}
+    <section class="karte"><h2>What you want to log each day</h2>${Object.entries(TAGESGRUPPEN).map(([gruppe, woerter]) => schalter(`gruppe:${gruppe}`, !aus.includes(gruppe), gruppe, `${woerter.slice(0, 3).join(", ")} …`)).join("")}</section>
+    ${eigene.length ? `<section class="karte"><h2>Your own words</h2><p class="leise klein">Removing one only hides it from the choices. Old entries stay.</p>${eigene.map(([gruppe, woerter]) => woerter.map(wort =>
+      `<div class="feld"><span>${sicher(wort)}<span class="leise klein"> · ${sicher(gruppe)}</span></span><button type="button" class="weg" data-tat="eigenesWeg" data-gruppe="${sicher(gruppe)}" data-wort="${sicher(wort)}" aria-label="Remove ${sicher(wort)}">×</button></div>`).join("")).join("")}</section>` : ""}
+    <section class="karte" id="sicherung"><h2>Backup</h2><p class="leise">${an ? "Everything you log is on this device and, as a copy, at home. After deleting the app or on a new iPhone, connect it again under “Readings” and get everything back."
+      : `Everything you log is only on this device. If you delete the app, it is gone. ${zuletzt ? `Last backed up on ${datum(zuletzt, { dateStyle: "long" })}.` : "You have never made a backup."}`}</p>
+      ${zurKopie ? `<div class="oben">${schalter("kopie", an, "Keep a copy at home", "Anyone who knows the password for it can then read everything, including mood, sex and notes. Turning this off deletes the copy.")}</div><p class="leise klein oben">${kopieStand()}</p>` : ""}
+      <p class="chips oben"><button type="button" data-tat="sichern">Back up entries</button><label class="taste">Import a backup<input type="file" id="einlesen" accept=".json,application/json"></label></p></section>
+    <section class="karte"><h2>Sample</h2><p class="leise">Shows the app with eight months of made-up entries. Your own stay untouched.</p>
+      <p class="chips oben"><button type="button" data-tat="${beispiel ? "beispielEnde" : "beispielAn"}">${beispiel ? "Close sample" : "See a sample"}</button></p></section>
+    <p class="hinweis">${an ? "Your entries are on this device and on the server at home, nowhere else." : "Nobody else sees your entries, not even the server at home. They only leave this device if you share them."} The app does not replace medical advice and is not suitable as contraception.</p>`;
+}
+
+// --- Bericht als PDF -----------------------------------------------------------
+
+const WINANSI = { "€": 128, "‚": 130, "„": 132, "…": 133, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151 };
+const hex = text => [...text.normalize("NFC")].map(z => WINANSI[z] ?? z.codePointAt(0)).map(c => (c >= 32 && c < 256 ? c : 63).toString(16).padStart(2, "0")).join("");
+const stift = document.createElement("canvas").getContext("2d");
+const textbreite = (text, groesse, fett) => { stift.font = `${fett ? "bold " : ""}100px Helvetica, Arial, sans-serif`; return stift.measureText(text).width * groesse / 100; };
+
+/** Teilt einen Text auf Zeilen auf, die in die Spalte passen. */
+function umbrechen(text, platz, groesse, fett) {
+  const zeilen = [""];
+  for (let wort of String(text).split(/\s+/)) {
+    if (textbreite(`${zeilen.at(-1)} ${wort}`, groesse, fett) <= platz) { zeilen.push(`${zeilen.pop()} ${wort}`.trim()); continue; }
+    if (zeilen.at(-1)) zeilen.push("");
+    while (textbreite(wort, groesse, fett) > platz) {
+      let n = wort.length;
+      while (n > 1 && textbreite(wort.slice(0, n), groesse, fett) > platz) n--;
+      zeilen.splice(-1, 1, wort.slice(0, n), "");
+      wort = wort.slice(n);
+    }
+    zeilen.splice(-1, 1, wort);
+  }
+  return zeilen;
+}
+
+/** Ein PDF ohne Zusatzprogramm: A4 quer in Helvetica. Jede Seite ist eine Liste von Zeichenbefehlen. */
+function pdfDatei(seiten) {
+  const teile = ["%PDF-1.4\n"], stellen = [];
+  const objekt = inhalt => {
+    stellen.push(teile.join("").length);
+    teile.push(`${stellen.length} 0 obj\n${inhalt}\nendobj\n`);
+  };
+  objekt("<</Type/Catalog/Pages 2 0 R>>");
+  objekt(`<</Type/Pages/Count ${seiten.length}/Kids[${seiten.map((_, i) => `${5 + 2 * i} 0 R`).join(" ")}]>>`);
+  objekt("<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>");
+  objekt("<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>");
+  seiten.forEach((befehle, i) => {
+    const strom = befehle.join("\n");
+    objekt(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6 + 2 * i} 0 R>>`);
+    objekt(`<</Length ${strom.length}>>stream\n${strom}\nendstream`);
+  });
+  const start = teile.join("").length;
+  teile.push(`xref\n0 ${stellen.length + 1}\n0000000000 65535 f \n${stellen.map(s => `${String(s).padStart(10, "0")} 00000 n \n`).join("")}`,
+    `trailer\n<</Size ${stellen.length + 1}/Root 1 0 R>>\nstartxref\n${start}\n%%EOF\n`);
+  return teile.join("");
+}
+
+function berichtPdf(anzahl = 3) {
+  const RAND = 36, seiten = [];
+  let seite, y;
+  const neueSeite = () => { seiten.push(seite = []); y = 595 - RAND; };
+  const text = (inhalt, x, hoehe, groesse, fett) => seite.push(`BT /F${fett ? 2 : 1} ${groesse} Tf ${x.toFixed(1)} ${hoehe.toFixed(1)} Td <${hex(inhalt)}> Tj ET`);
+  const absatz = (inhalt, groesse, fett) => { for (const zeile of umbrechen(inhalt, 842 - 2 * RAND, groesse, fett)) { if (y < RAND + 30) neueSeite(); y -= groesse * 1.4; text(zeile, RAND, y, groesse, fett); } };
+
+  function tabelle(spalten, zeilen) {
+    const GROESSE = 8.5, SPRUNG = 11, gesamt = summe(spalten.map(([, breite]) => breite));
+    const zeile = (werte, fett) => {
+      const zellen = werte.map((wert, i) => umbrechen(wert, spalten[i][1] - 8, GROESSE, fett));
+      const hoehe = Math.max(...zellen.map(z => z.length)) * SPRUNG + 6;
+      if (y - hoehe < RAND + 16) { neueSeite(); if (!fett) zeile(spalten.map(([name]) => name), true); }
+      if (fett) seite.push(`0.92 g ${RAND} ${(y - hoehe).toFixed(1)} ${gesamt} ${hoehe} re f 0 g`);
+      let x = RAND + 4;
+      zellen.forEach((z, i) => { z.forEach((stueck, n) => text(stueck, x, y - SPRUNG - n * SPRUNG, GROESSE, fett)); x += spalten[i][1]; });
+      y -= hoehe;
+      seite.push(`0.75 G 0.5 w ${RAND} ${y.toFixed(1)} m ${RAND + gesamt} ${y.toFixed(1)} l S`);
+    };
+    zeile(spalten.map(([name]) => name), true);
+    zeilen.forEach(werte => zeile(werte));
+  }
+
+  // Volle Monate und der laufende. Vor dem ersten Eintrag steht nichts, denn dort wäre „0 Tage“ falsch.
+  const j = jetzt(), bis = heute(), s = stand(), e = daten.einstellungen, erster = [seit(), ...(s?.liste.map(p => p.beginn) ?? [])].sort()[0];
+  const von = [`${monatPlus(bis.slice(0, 7), -anzahl)}-01`, erster].sort().at(-1), monate = [];
+  for (let m = von.slice(0, 7); m <= bis.slice(0, 7); m = monatPlus(m, 1)) monate.push(m);
+  const attacken = daten.attacken.filter(a => bisWann(daten.attacken, a, j).slice(0, 10) >= von).reverse();
+  const tag = zeit => datum(zeit, { day: "numeric", month: "short", year: "numeric" });
+
+  neueSeite();
+  absatz("Migraine and cycle diary", 18, true);
+  text("Name: ______________________________", 610, y, 10);
+  absatz(`Time covered: ${tag(von)} to ${tag(bis)}${erster === von ? ", no entries before that" : ""}. Attacks have been recorded since ${tag(seit())}.`, 10);
+  if (e.vorbeugung) absatz(`Preventive medication: ${e.vorbeugung}`, 10);
+  if (e.verhuetung) absatz(`Contraception: ${VERHUETUNG.find(([w]) => w === e.verhuetung)?.[1]}`, 10);
+  if (s?.laengen.length) absatz(`Cycle: ${tageText(s.laenge)} on average${s.laengen.length > 1 ? ` (${Math.min(...s.laengen)} to ${Math.max(...s.laengen)})` : ""}, period ${tageText(s.dauer)}.`, 10);
+  const u = s && umPeriode(s);
+  if (u?.zyklen.length) absatz(`Migraine around the start of the period (day -2 to +3), whole record: on ${u.innen.migraene} of ${tageText(u.innen.tage)}, in ${u.treffer} of ${u.zyklen.length} cycles. On the other days: ${u.aussen.migraene} of ${u.aussen.tage}.`, 10);
+  y -= 10;
+  tabelle([["Month", 105], ["Migraine days", 76], ["Headache days", 84], ["Days with medication", 110], ["Attacks", 60], ["Average severity", 88], ["Average duration", 88], ["Period from", 159]], monate.map(m => {
+    const z = monatszahlen(m, daten.attacken, j, daten.tage), aufgezeichnet = m >= seit().slice(0, 7);
+    return [monatsname(m), ...(aufgezeichnet ? [z.migraene, z.kopfschmerz, z.mittel, z.attacken, z.staerke === null ? "–" : zahlText(z.staerke, 1), z.dauer === null ? "–" : dauer(z.dauer)] : ["–", "–", "–", "–", "–", "–"]),
+      s?.liste.filter(p => p.beginn.startsWith(m)).map(p => tag(p.beginn)).join(", ") || "–"];
+  }));
+  y -= 4;
+  const protokolle = Object.keys(daten.tage).filter(t => t >= von && daten.tage[t].mittel?.length).sort(), mittel = mittelzahlen(attacken, protokolle.map(t => daten.tage[t]));
+  absatz(`Every calendar day touched by an attack is counted. Headache days include migraine days. ${protokolle.length ? "Days with medication include painkillers taken without an attack. " : ""}Severity from 1 (mild) to 10 (worst pain), at its worst point.`, 8.5);
+  if (mittel.length) {
+    y -= 12;
+    tabelle([["Acute medication", 220], ["taken", 80], ["without an attack", 100], ["worked well", 80], ["partly", 80], ["poorly", 80]], mittel.map(([name, z]) => [name, mehrzahl(z.alle, "time"), z.ohne, z.well, z.partly, z.poorly]));
+    if (protokolle.length) { y -= 4; absatz(`Without an attack: ${protokolle.flatMap(t => daten.tage[t].mittel.map(m => `${tag(t)} ${m.zeit.slice(11)} ${m.name}`)).join("; ")}.`, 8.5); }
+  }
+  if (attacken.length) {
+    y -= 14;
+    tabelle([["Start", 58], ["End", 58], ["Duration", 50], ["Severity", 46], ["Cycle day", 48], ["Pain, symptoms", 148], ["Aura", 66], ["Triggers, early signs", 108], ["Medication, effect", 110], ["Note", 78]],
+      attacken.map(a => { const lage = zykluslage(s, a.beginn.slice(0, 10)); return [`${tag(a.beginn)} ${a.beginn.slice(11)}`, a.ende ? `${tag(a.ende)} ${a.ende.slice(11)}` : laeuft(daten.attacken, a) ? "ongoing" : "missing",
+        a.ende ? dauer(minuten(daten.attacken, a, j)) : "–", [a.staerke ?? "–", a.einschraenkung].filter(Boolean).join(", "), lage && lage.tag <= 60 ? lage.tag : "–",
+        [istMigraene(a) ? "" : "other headache", ...["Pain", "Where", "Symptoms"].flatMap(gruppe => ausGruppe(a.merkmale, gruppe))].filter(Boolean).join(", "), ausGruppe(a.merkmale, "Aura").join(", "),
+        [...ausGruppe(a.merkmale, "Possible trigger"), ...ausGruppe(a.merkmale, "Early signs")].join(", "),
+        a.mittel.map(m => `${m.name} (${m.zeit.slice(0, 10) === a.beginn.slice(0, 10) ? "" : `${tag(m.zeit)}, `}${m.zeit.slice(11)}${m.wirkung ? `, worked ${m.wirkung}` : ""})`).join("; "),
+        [ausGruppe(a.merkmale, "What helped").length ? `Helped: ${ausGruppe(a.merkmale, "What helped").join(", ")}.` : "", a.notiz].filter(Boolean).join(" ")]; }));
+  }
+  seiten.forEach((befehle, i) => { seite = befehle; text(`${beispiel ? "SAMPLE WITH MADE-UP DATA. " : ""}Self-reported in “My Week”, created on ${tag(bis)}. Page ${i + 1} of ${seiten.length}`, RAND, RAND - 8, 8); });
+  return pdfDatei(seiten);
+}
+
+// --- Beispiel mit erfundenen Werten ----------------------------------------------
+
+/** Acht Monate, wie sie aussehen könnten: Migräne gehäuft um die Periode, schlechterer Schlaf davor. Immer dieselben Zahlen. */
+function erfinden() {
+  let keim = 7;
+  const zufallszahl = () => { keim = (keim * 1103515245 + 12345) % 2147483648; return keim / 2147483648; };
+  const ab = tagPlus(heute(), -243), perioden = [], attacken = [], tage = {}, band = {}, eins = liste => liste[Math.floor(zufallszahl() * liste.length)], wohl = p => zufallszahl() < p;
+  const stempel = Date.now(), melde = (t, felder) => { tage[t] = { blutung: "", merkmale: [], notiz: "", geaendert: stempel, ...tage[t], ...felder }; };
+  const attacke = (t, stunde, stark, ausloeser) => {
+    if (t > heute() || attacken.some(e => Math.abs(tageBis(e.beginn.slice(0, 10), t)) < 2)) return;
+    const stunden = 5 + Math.floor(zufallszahl() * 14), ende = alsText(new Date(new Date(`${t}T${zwei(stunde)}:20`).getTime() + stunden * 3_600_000));
+    attacken.push({ id: `b${attacken.length}`, beginn: `${t}T${zwei(stunde)}:20`, ende: ende > jetzt() ? jetzt() : ende, staerke: stark, einschraenkung: stark > 7 ? "in bed" : stark > 4 ? "a lot" : "hardly",
+      merkmale: ["one-sided", "throbbing", wohl(.7) ? "right" : "left", "temple", "sensitive to light", ...(wohl(.7) ? ["nausea"] : []), ...(wohl(.5) ? ["sensitive to noise"] : []), ...(wohl(.15) ? ["flickering vision"] : []), ausloeser, ...(wohl(.5) ? ["neck pain"] : []), "dark quiet room"],
+      mittel: stark > 3 ? [{ name: stark > 5 ? "Sumatriptan 50 mg" : "Ibuprofen 400 mg", zeit: `${t}T${zwei(Math.min(23, stunde + 1))}:00`, wirkung: wohl(.7) ? "well" : wohl(.5) ? "partly" : "poorly" }] : [], notiz: "", geaendert: stempel });
+  };
+  for (let t = tagPlus(ab, 5); t <= heute(); t = tagPlus(t, 26 + Math.floor(zufallszahl() * 5))) {
+    const n = 4 + Math.floor(zufallszahl() * 3), ende = tagPlus(t, n - 1);
+    perioden.push({ id: `p${perioden.length}`, beginn: t, ende: ende < heute() ? ende : "", geaendert: stempel });
+    tageVon(t, ende).filter(x => x <= heute()).forEach((x, i) => melde(x, { blutung: ["medium", "heavy", "medium", "light", "light", "light"][i], merkmale: i < 2 ? ["cramps", "unmotivated"] : ["good"] }));
+    if (wohl(.8)) attacke(tagPlus(t, eins([-1, 0, 0, 1])), eins([7, 9, 15]), eins([6, 7, 8, 9]), "period");
+    else melde(t, { mittel: [{ name: "Ibuprofen 400 mg", zeit: `${t}T14:00`, wirkung: "well" }] });  // gegen Krämpfe, ohne Attacke
+    for (const x of tageVon(tagPlus(t, -5), tagPlus(t, -1))) if (x >= ab && wohl(.7)) melde(x, { merkmale: [...(wohl(.6) ? ["irritable"] : ["unmotivated"]), ...(wohl(.5) ? ["cravings"] : []), ...(wohl(.5) ? ["tender breasts"] : [])] });
+  }
+  for (const t of tageVon(ab, heute())) {
+    if (!tage[t] && wohl(.55)) melde(t, { merkmale: [eins(["good", "good", "energetic", "irritable"]), eins(["exercise", "stress", "alcohol", "lots of screen time", "travelling", "skipped meal"])] });
+    if (tage[t]?.merkmale.includes("alcohol") && wohl(.3)) attacke(tagPlus(t, 1), 8, eins([4, 5, 6]), "alcohol");
+    else if (wohl(.025)) attacke(t, 16, eins([3, 4, 5, 6]), eins(["stress", "weather", "not enough water", "travelling", "strong smells"]));
+  }
+  attacken.sort((a, b) => a.beginn < b.beginn ? 1 : -1);
+  const beginne = new Set(attacken.map(e => e.beginn.slice(0, 10)));
+  for (const t of tageVon(tagPlus(heute(), -150), heute())) {
+    const folgende = perioden.find(p => p.beginn > t)?.beginn ?? tagPlus(perioden.at(-1).beginn, 28), spaet = tageBis(t, folgende) <= 12 ? 1 : 0, r = weite => (zufallszahl() + zufallszahl() - 1) * weite;
+    const schlaf = Math.round(445 + r(55) - (beginne.has(t) ? 65 : 0));
+    band[t] = { schlaf_min: schlaf, schlaf_tief: Math.round(schlaf * .17 + r(12)), schlaf_rem: Math.round(schlaf * .22 + r(14)), schlaf_wach: Math.round(38 + r(18)), ruhepuls: Math.round(57 + 2.6 * spaet + r(2.5)), puls_schlaf: Math.round(53 + 2.4 * spaet + r(2.5)),
+      hrv: 49 - 7 * spaet + r(8), temperatur: 33.7 + .38 * spaet + r(.3), atmung: 14.6 + .5 * spaet + r(.6), sauerstoff: 96.4 + r(1), schritte: Math.round(8200 + r(4200)), kalorien_aktiv: Math.round(430 + r(240)),
+      zonenminuten: Math.max(0, Math.round(22 + r(30))), sitzen_min: Math.round(560 + r(120)) };
+  }
+  // Luftdruck und Temperatur wandern zufällig um ihren Mittelwert. Mit der Migräne haben sie hier nichts zu tun.
+  let druck = 0, waerme = 0;
+  const luft = tageVon(ab, heute()).map(t => {
+    druck = druck * .72 + (zufallszahl() + zufallszahl() - 1) * 13; waerme = waerme * .8 + (zufallszahl() + zufallszahl() - 1) * 5;
+    return [t, 1015 + druck, 10 + 9 * Math.cos((mittag(t).getMonth() - 6.5) / 6 * Math.PI) + waerme, 76 + (zufallszahl() + zufallszahl() - 1) * 18];
+  });
+  const wetter = wettertage(luft.map(([t]) => t), { druck: luft.map(l => l[1]), aussen: luft.map(l => l[2]), feuchte: luft.map(l => l[3]) });
+  return { daten: { attacken, perioden, tage, einstellungen: { seit: ab, verhuetung: "keine" } }, verlauf: band, wetterstand: { tage: wetter } };
+}
+
+// --- Wege ----------------------------------------------------------------------
+
+const HAUPT = { heute: heuteAnsicht, kalender: kalenderAnsicht, auswertung: auswertungAnsicht, werte: werteAnsicht };
+// Direkt vom Server zu Hause geöffnet und ohne Tagebuch beginnt die App mit den Werten.
+const anfangsseite = () => location.port && !mitlesen && istLeer(daten) ? "werte" : "heute";
+const weg = () => { const [name, rest = ""] = location.hash.slice(1).split("/"); return [name || anfangsseite(), rest]; };
+const gewaehlteAttacke = () => { const [name, rest] = weg(); return name === "attacke" ? daten.attacken.find(e => e.id === rest) : undefined; };
+const gewaehltePeriode = () => { const [name, rest] = weg(); return name === "periode" ? daten.perioden.find(p => p.id === rest) : undefined; };
+
+/** Die Hauptansicht oder null, wenn gerade etwas eingetragen wird. Unbekannte Wege führen nach „Heute“. */
+function hauptansicht() {
+  const [name, rest] = weg();
+  if (gewaehlteAttacke() || gewaehltePeriode() || (name === "tag" && TAG.test(rest) && rest <= heute())) return null;
+  if (!mitlesen && (name === "neu" || name === "einstellungen" || (name === "periode" && rest === "neu"))) return null;
+  return HAUPT[name] ? name : "heute";
+}
+
+function ansichtHtml() {
+  const haupt = hauptansicht(), [name, rest] = weg();
+  if (mitlesen && !mitlesen.am && haupt !== "werte") return wartenHtml();
+  if (haupt) return HAUPT[haupt]();
+  if (gewaehlteAttacke()) return attackeAnsicht(gewaehlteAttacke());
+  if (gewaehltePeriode()) return periodeAnsicht(gewaehltePeriode());
+  return { neu: () => neuAnsicht(TAG.test(rest) ? rest : ""), periode: periodeNeuAnsicht, tag: () => tagAnsicht(rest), einstellungen: einstellungenAnsicht }[name]();
+}
+
+const wartenHtml = () => `<h1>Diary</h1><section class="karte"><p>${{ offline: "Can’t reach home. You’ll see the diary as soon as the server is running.",
+  passwort: 'The password is missing or no longer correct. Enter it under <a href="#werte">Readings</a>.' }[ergebnis] ?? "One moment …"}</p></section>`;
+
+// --- Zeichnen --------------------------------------------------------------------
+
+const leistenfarben = [...document.querySelectorAll("meta[name=theme-color]")].map(meta => [meta, meta.content]);
+const rollen = {};  // wie weit jede Hauptansicht gerollt war
+let hauptGesehen = false, untenHtml = "", meldungsende, ruecknahme = null;
+
+/** Mit „bleiben“ behält die Seite ihre Stelle und aufgeklappte Teile. */
+function zeichnen(bleiben = false) {
+  const oben = scrollY, offene = bleiben ? [...document.querySelectorAll("#ansicht details")].map(d => d.open) : [], haupt = hauptansicht();
+  if (haupt) hauptGesehen = true;
+  if (haupt === "heute") geblaettert = null;  // der Kalender beginnt danach wieder beim laufenden Monat
+  $("ansicht").innerHTML = ansichtHtml();
+  document.querySelectorAll("#ansicht details").forEach((d, i) => { if (offene[i]) d.open = true; });
+  kopf();
+  zeichneDiagramme();
+  scrollTo(0, bleiben ? oben : haupt ? rollen[haupt] ?? 0 : 0);
+  const [name, rest] = weg();
+  if (!bleiben && name === "einstellungen" && rest) $(rest)?.scrollIntoView();
+}
+
+/** Alles, was sich ändert, ohne dass Felder neu gezeichnet werden dürfen: Titel, Dauer, Haupttaste, Helligkeit. */
+function kopf() {
+  const offen = daten.attacken.find(e => laeuft(daten.attacken, e)), e = gewaehlteAttacke(), haupt = hauptansicht(), [name, rest] = weg();
+  if (e && $("titel")) $("titel").textContent = laeuft(daten.attacken, e) ? `${istMigraene(e) ? "Migraine" : "Headache"} in progress` : `${istMigraene(e) ? "Migraine" : "Headache"} on ${langerTag(e.beginn)}`;
+  if ($("seit") && (e ?? offen)) $("seit").textContent = zeitraum(e ?? offen);
+  const taste = (tat, text) => `<button type="button" class="haupttaste" data-tat="${tat}">${text}</button>`;
+  const neu = mitlesen ? "" : haupt === "heute" ? (offen ? taste("vorbei", `${istMigraene(offen) ? "Migraine" : "Headache"} is over`) : taste("beginnt", "Migraine starts now"))
+    : haupt ? "" : name === "neu" ? taste("weiter", "Next") : name === "periode" && rest === "neu" ? taste("periodeWeiter", "Save") : taste("fertig", "Done");
+  if (neu !== untenHtml) $("unten").innerHTML = untenHtml = neu;  // sonst ginge ein Tippen im falschen Moment verloren
+  $("leiste").hidden = !haupt;
+  for (const link of $("leiste").children) if (link.hash === `#${haupt}`) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  const dunkel = !!offen && !mitlesen;
+  document.documentElement.classList.toggle("gedimmt", dunkel);
+  for (const [meta, farbe] of leistenfarben) meta.content = dunkel ? "#000000" : farbe;
+}
+
+function melden(text, zurueck = null) {
+  ruecknahme = zurueck;
+  $("status").innerHTML = `${sicher(text)}${zurueck ? ' <button type="button" data-tat="rueckgaengig" style="color:var(--link);min-height:44px;padding:0 .5rem">Undo</button>' : ""}`;
+  clearTimeout(meldungsende);
+  meldungsende = setTimeout(() => { $("status").textContent = ""; ruecknahme = null; }, 8000);
+}
+
+const schreibtGerade = () => !!document.activeElement?.matches("input, textarea");
+/** Neue Werte vom Band zeigen, aber nie jemandem das Feld unter den Fingern wegzeichnen. */
+const werteAuffrischen = () => { if (hauptansicht() && !schreibtGerade()) zeichnen(true); };
+const zurueck = () => hauptGesehen ? history.back() : location.replace("#heute");
+
+// --- Tippen ----------------------------------------------------------------------
+
+const nummer = knopf => Number(knopf.closest("[data-nr]").dataset.nr);
+const mittelAendern = (nr, neu) => { const { mittel, sichern } = mittelOrt(); return sichern(mittel.map((m, i) => i === nr ? { ...m, ...neu(m) } : m)); };
+/** Von mehreren Tasten ist höchstens eine gedrückt. Noch einmal tippen nimmt die Angabe zurück. */
+function druecken(knopf) {
+  const war = knopf.getAttribute("aria-pressed") === "true";
+  for (const taste of knopf.parentElement.children) taste.setAttribute("aria-pressed", taste === knopf && !war);
+}
+function mittelDazu(name) {
+  const ort = mittelOrt();
+  if (name && ort.sichern([...ort.mittel, { name, zeit: ort.jetzt, wirkung: "" }])) $("mittel").innerHTML = mittelHtml();
+}
+/** Eine Angabe in den Einstellungen, bei der höchstens eine Taste gilt. */
+const einzeln = (feld, leer = "") => knopf => { const { wort } = knopf.dataset; if (einstellen({ [feld]: daten.einstellungen[feld] === wort ? leer : wort })) zeichnen(true); };
+
+const TATEN = {
+  beginnt() {
+    const neu = neueAttacke(jetzt(), "");
+    if (speichern("attacken", [neu, ...daten.attacken])) location.hash = `attacke/${neu.id}`;
+  },
+  vorbei() {
+    const offen = daten.attacken.find(e => laeuft(daten.attacken, e));
+    if (attackeAendern(offen.id, { ende: jetzt() })) location.hash = `attacke/${offen.id}`;
+  },
+  weiter() {
+    const beginn = $("beginn").value, ende = $("ende").value, fehler = zeitfehler(beginn, ende) || (ende ? "" : "The end is missing. A rough time is fine.");
+    $("zeitfehler").textContent = fehler;
+    if (fehler) return;
+    const neu = neueAttacke(beginn, ende);
+    geblaettert = beginn.slice(0, 7);
+    if (speichern("attacken", [neu, ...daten.attacken])) location.replace(`#attacke/${neu.id}`);
+  },
+  fertig(_, ereignis) { ereignis.preventDefault(); zurueck(); },
+  rueckgaengig() { ruecknahme?.(); ruecknahme = null; $("status").textContent = ""; zeichnen(true); },
+  aktualisieren,
+
+  // Attacke
+  staerke(knopf) {
+    const e = gewaehlteAttacke(), wert = Number(knopf.dataset.wort);
+    if (attackeAendern(e.id, { staerke: e.staerke === wert ? null : wert })) druecken(knopf);
+  },
+  einschraenkung(knopf) {
+    const e = gewaehlteAttacke(), { wort } = knopf.dataset;
+    if (attackeAendern(e.id, { einschraenkung: e.einschraenkung === wort ? "" : wort })) druecken(knopf);
+  },
+  art(knopf) { if (attackeAendern(gewaehlteAttacke().id, { art: knopf.dataset.wort })) zeichnen(true); },
+  mittelDazu: knopf => mittelDazu(knopf.dataset.wort),
+  mittelWeg(knopf) {
+    const { mittel, sichern } = mittelOrt(), nr = nummer(knopf);
+    if (confirm(`Remove ${mittel[nr].name}?`) && sichern(mittel.filter((_, i) => i !== nr))) $("mittel").innerHTML = mittelHtml();
+  },
+  wirkung(knopf) {
+    const { wort } = knopf.dataset;
+    if (mittelAendern(nummer(knopf), m => ({ wirkung: m.wirkung === wort ? "" : wort }))) druecken(knopf);
+  },
+  attackeLoeschen() {
+    const { id } = gewaehlteAttacke();
+    if (confirm("Delete this entry?") && speichern("attacken", daten.attacken.filter(e => e.id !== id))) zurueck();
+  },
+
+  // Tag
+  merkmal(knopf) {
+    const { wort } = knopf.dataset, tag = knopf.closest("[data-tagebuch]")?.dataset.tagebuch, alt = tag ? protokoll(tag).merkmale : gewaehlteAttacke().merkmale;
+    const merkmale = alt.includes(wort) ? alt.filter(m => m !== wort) : [...alt, wort];
+    if (tag ? tagAendern(tag, { merkmale }) : attackeAendern(gewaehlteAttacke().id, { merkmale })) knopf.setAttribute("aria-pressed", merkmale.includes(wort));
+  },
+  eigenes(knopf) {
+    knopf.parentElement.insertAdjacentHTML("afterend", `<form class="neu" data-eigen="${sicher(knopf.dataset.gruppe)}"><input name="wort" aria-label="Your own word" placeholder="Your own word" maxlength="40" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`);
+    knopf.parentElement.nextElementSibling.querySelector("input").focus();
+    knopf.remove();
+  },
+  blutung(knopf) {
+    const { wort } = knopf.dataset, [, tag] = weg(), war = protokoll(tag).blutung === wort;
+    const perioden = wort === "none" ? blutungWeg(daten.perioden, tag, heute(), uebliche(), Date.now())
+      : war || wort === "spotting" ? daten.perioden : blutungDazu(daten.perioden, tag, heute(), uebliche(), { id: kennung(), geaendert: Date.now() });
+    if (tagAendern(tag, { blutung: war || wort === "none" ? "" : wort }) && speichern("perioden", perioden)) zeichnen(true);
+  },
+  tagWechseln(knopf) { location.replace(`#tag/${knopf.dataset.tag}`); },
+
+  // Periode
+  periodeBeginnt(knopf) {
+    const { tag } = knopf.dataset, fehler = periodenfehler(tag, "", ""), vorher = daten.perioden;
+    if (fehler) return melden(fehler);
+    if (!speichern("perioden", [...vorher, { id: kennung(), beginn: tag, ende: "", geaendert: Date.now() }])) return;
+    zeichnen(true);
+    melden(`Period logged from ${tag === heute() ? "today" : "yesterday"}.`, () => speichern("perioden", vorher));
+  },
+  periodeEndet(knopf) {
+    const vorher = daten.perioden, { id } = stand().aktuell;
+    if (!aendernIn("perioden", id, { ende: knopf.dataset.tag })) return;
+    zeichnen(true);
+    melden("End of the period logged.", () => speichern("perioden", vorher));
+  },
+  periodeWeiter() {
+    const beginn = $("beginn").value, ende = $("ende").value, fehler = periodenfehler(beginn, ende, "");
+    $("zeitfehler").textContent = fehler;
+    if (fehler || !speichern("perioden", [...daten.perioden, { id: kennung(), beginn, ende, geaendert: Date.now() }])) return;
+    geblaettert = beginn.slice(0, 7) === heute().slice(0, 7) ? null : beginn.slice(0, 7);
+    // Gleich bereit für die nächste: Wer frühere Perioden nachträgt, hat meist mehrere.
+    zeichnen();
+    melden(`Period from ${langerTag(beginn)} logged. Another earlier one?`);
+  },
+  periodeLoeschen() {
+    const { id } = gewaehltePeriode();
+    if (confirm("Delete this period?") && speichern("perioden", daten.perioden.filter(p => p.id !== id))) zurueck();
+  },
+
+  // Kalender und Auswertung
+  blaettern(knopf) { geblaettert = monatPlus(geblaettert ?? heute().slice(0, 7), Number(knopf.dataset.um)); zeichnen(true); },
+  bereich(knopf) { bereich = knopf.dataset.wort; zeichnen(true); scrollTo(0, 0); },
+  vergleich(knopf) { vergleichsart = knopf.dataset.wort; zeichnen(true); },
+  zumVergleich() { bereich = "zusammen"; vergleichsart = "periode"; zeichnen(); [...document.querySelectorAll("#ansicht h2")].find(h => h.textContent.startsWith("What is different"))?.scrollIntoView({ block: "start" }); },
+  spanne(knopf) { wahl.spanne = Number(knopf.dataset.wort); zeichnen(true); },
+  messwert(knopf) { wahl.schluessel = knopf.dataset.wort; zeichnen(true); },
+  berichtsmonate(knopf) { berichtsmonate = Number(knopf.dataset.wort); zeichnen(true); },
+  async bericht() {
+    if (await teilen(new File([berichtPdf(berichtsmonate)], `Migraine-Cycle-Report-${heute()}.pdf`, { type: "application/pdf" }))) melden("The report is ready.");
+  },
+
+  // Einstellungen
+  verhuetung: einzeln("verhuetung"),
+  zyklusAus() { if (einstellen({ zyklusAus: true })) { zeichnen(true); melden("Cycle hidden. You can turn it back on in the settings.", () => einstellen({ zyklusAus: false })); } },
+  eingerichtet() { if (einstellen({ eingerichtet: true })) { zeichnen(true); melden("Hidden. You’ll find everything in the settings.", () => einstellen({ eingerichtet: false })); } },
+  auraGelesen() { if (einstellen({ auraGelesen: true })) zeichnen(true); },
+  eigenesWeg({ dataset: { gruppe, wort } }) {
+    const eigene = { ...daten.einstellungen.eigene, [gruppe]: daten.einstellungen.eigene[gruppe].filter(w => w !== wort) };
+    if (einstellen({ eigene })) zeichnen(true);
+  },
+  sichern,
+  verbinden() { verbinden = true; zeichnen(); },
+  kopieAn,
+  ortWaehlen: knopf => ortWaehlen(orte[knopf.dataset.ort]),
+  ortVergessen,
+  beispielAn() {
+    ({ daten, verlauf, wetterstand } = erfinden());
+    beispiel = true; geblaettert = null;
+    location.hash = "heute"; zeichnen();
+  },
+  beispielEnde() { beispiel = false; daten = alles(); verlauf = lesen(VERLAUF, {}); wetterstand = lesen(WETTER, {}); geblaettert = null; hauptansicht() ? zeichnen() : location.replace("#heute"); kopieAbgleichen(); },
+};
+
+document.addEventListener("click", ereignis => {
+  const knopf = ereignis.target.closest("[data-tat]");
+  if (knopf) TATEN[knopf.dataset.tat](knopf, ereignis);
+});
+
+document.addEventListener("submit", ereignis => {
+  ereignis.preventDefault();
+  const { target } = ereignis;
+  if (target.id === "neuesMittel") return mittelDazu(target.elements.name.value.trim());
+  if (target.id === "ortsuche") { const name = target.elements.ort.value.trim(); if (name.length > 1) orteSuchen(name); return; }
+  if (target.id === "verbinden") {
+    const { adresse, passwort } = target.elements;
+    const ziel = adresse ? `https://${adresse.value.trim().replace(/^https?:\/\//, "").replace(/\/*$/, "")}/` : HIER;
+    localStorage.setItem(ZUHAUSE, JSON.stringify({ adresse: ziel, passwort: passwort.value }));
+    verbinden = false;
+    document.activeElement?.blur();
+    return aktualisieren();
+  }
+  const gruppe = target.dataset.eigen, wort = target.elements.wort.value.trim().replace(/\s+/g, " ");
+  if (!wort) return zeichnen(true);
+  const tag = target.closest("[data-tagebuch]")?.dataset.tagebuch;
+  if (!woerterVon(gruppe).includes(wort)) einstellen({ eigene: { ...daten.einstellungen.eigene, [gruppe]: [...(daten.einstellungen.eigene?.[gruppe] ?? []), wort] } });
+  const alt = tag ? protokoll(tag).merkmale : gewaehlteAttacke().merkmale, merkmale = [...new Set([...alt, wort])];
+  if (tag) tagAendern(tag, { merkmale }); else attackeAendern(gewaehlteAttacke().id, { merkmale });
+  zeichnen(true);
+});
+
+document.addEventListener("input", ({ target }) => {
+  if (target.id === "einlesen") { if (target.files[0]) einlesen(target.files[0]); target.value = ""; return; }
+  if (target.dataset.schalter) return schalten(target);
+  const attacke = gewaehlteAttacke(), periode = gewaehltePeriode(), tag = target.closest("[data-tagebuch]")?.dataset.tagebuch;
+  if (target.id === "notiz") return tag ? tagAendern(tag, { notiz: target.value }) : attackeAendern(attacke.id, { notiz: target.value });
+  if (target.id === "vorbeugung") return einstellen({ vorbeugung: target.value.trim() });
+  if (target.id === "zykluslaenge" || target.id === "periodendauer") { if (target.value && target.checkValidity()) einstellen({ [target.id]: Number(target.value) }); return; }
+  if (target.classList.contains("mittelzeit")) { if (target.value) mittelAendern(nummer(target), () => ({ zeit: tag ? `${tag}T${target.value}` : target.value })); return; }
+  if ((target.id === "beginn" || target.id === "ende") && (attacke || periode)) {
+    const zeiten = { beginn: $("beginn").value, ende: $("ende").value };
+    const fehler = attacke ? zeitfehler(zeiten.beginn, zeiten.ende) : periodenfehler(zeiten.beginn, zeiten.ende, periode.id);
+    $("zeitfehler").textContent = fehler;
+    // Eine unmögliche Zeit bleibt stehen, bis sie stimmt. Gespeichert wird sie nicht.
+    if (!fehler && aendernIn(attacke ? "attacken" : "perioden", (attacke ?? periode).id, zeiten)) kopf();
+    if ($("endehinweis")) $("endehinweis").hidden = !!zeiten.ende;
+  }
+});
+
+function schalten({ dataset: { schalter }, checked }) {
+  if (schalter === "ausgeblendet") return aendernIn("perioden", gewaehltePeriode().id, { ausgeblendet: checked });
+  if (schalter === "zyklus") { if (einstellen({ zyklusAus: !checked })) zeichnen(true); return; }
+  if (schalter === "fruchtbar") return einstellen({ fruchtbar: checked });
+  if (schalter === "kopie") return checked ? kopieAn() : kopieAus();
+  const gruppe = schalter.slice(7), aus = (daten.einstellungen.aus ?? []).filter(g => g !== gruppe);
+  einstellen({ aus: checked ? aus : [...aus, gruppe] });
+}
+
+// --- Start -------------------------------------------------------------------------
+
+let verlassen = Date.now(), letzteHauptansicht = null, breite = innerWidth;
+
+function auffrischen() {
+  if (kopie().offen) kopieAbgleichen();  // auch beim Weglegen, damit eben Eingetragenes noch mitgeht
+  if (document.hidden) { verlassen = Date.now(); return; }
+  // Lag die App länger im Hintergrund, lädt sie sich ganz neu. So kommt auch eine neue Fassung mit, nicht nur neue Werte.
+  if (Date.now() - verlassen > 300_000 && navigator.serviceWorker?.controller && hauptansicht() && !$("verbinden") && !beispiel) return location.reload();
+  if (!beispiel && !mitlesen) daten = alles();
+  if (!hauptansicht() && !mitlesen) return kopf();
+  if (!schreibtGerade()) zeichnen(true);
+  aktualisieren();
+}
+
+history.scrollRestoration = "manual";
+addEventListener("scroll", () => { if (letzteHauptansicht) rollen[letzteHauptansicht] = scrollY; }, { passive: true });
+addEventListener("hashchange", () => { letzteHauptansicht = null; verbinden = false; zeichnen(); letzteHauptansicht = hauptansicht(); });
+addEventListener("pageshow", ereignis => { if (ereignis.persisted) auffrischen(); });
+addEventListener("storage", () => { if (!beispiel && !mitlesen) { daten = alles(); werteAuffrischen(); } });
+addEventListener("resize", () => { if (innerWidth !== breite) { breite = innerWidth; zeichneDiagramme(); } });
+document.addEventListener("visibilitychange", auffrischen);
+setInterval(() => { if (!document.hidden && $("seit")) kopf(); }, 30_000);
+
+if (kopie().ansicht && !kopie().an) { mitlesen = { am: "" }; daten = { attacken: [], perioden: [], tage: {}, einstellungen: {} }; }
+if (!daten.einstellungen.seit) einstellen({ seit: heute() });
+navigator.serviceWorker?.register("sw.js");  // gibt es nur über HTTPS
+navigator.storage?.persist?.();
+zeichnen();
+letzteHauptansicht = hauptansicht();
+aktualisieren();
+</script>
+</body>
+</html>
